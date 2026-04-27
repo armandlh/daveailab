@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaveAiLab — AI Voice Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --white: #ffffff;
+    --bg: #f7f8fc;
+    --bg2: #f0f2f9;
+    --surface: #ffffff;
+    --border: #e4e8f0;
+    --border-mid: #d0d6e8;
+    --text: #0f1a2e;
+    --text-mid: #3d4f6e;
+    --text-muted: #7a8aaa;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-light: #3b82f6;
+    --blue-bg: #eff4ff;
+    --blue-border: #c7d9fd;
+    --navy: #0d1f3c;
+    --navy-light: #132b52;
+    --shadow-sm: 0 1px 3px rgba(15,26,46,0.06), 0 1px 2px rgba(15,26,46,0.04);
+    --shadow: 0 4px 16px rgba(15,26,46,0.08), 0 2px 6px rgba(15,26,46,0.05);
+    --shadow-lg: 0 12px 40px rgba(15,26,46,0.12), 0 4px 12px rgba(15,26,46,0.06);
+    --shadow-blue: 0 4px 20px rgba(37,99,235,0.3);
+  }
+  html { scroll-behavior: smooth; }
+  body { background: var(--white); color: var(--text); font-family: 'Inter', sans-serif; font-size: 16px; line-height: 1.6; overflow-x: hidden; }
+
+  /* ── NAV ── */
+  nav { position: fixed; top: 0; left: 0; right: 0; z-index: 200; display: flex; align-items: center; justify-content: space-between; padding: 0 3rem; height: 68px; background: rgba(255,255,255,0.92); backdrop-filter: blur(20px); border-bottom: 1px solid var(--border); }
+  .logo { font-family: 'Syne', sans-serif; font-size: 1.35rem; font-weight: 800; color: var(--navy); text-decoration: none; letter-spacing: -0.01em; }
+  .logo span { color: var(--blue); }
+  .nav-links { display: flex; align-items: center; gap: 2rem; list-style: none; }
+  .nav-links a { color: var(--text-mid); text-decoration: none; font-size: 0.875rem; font-weight: 400; transition: color 0.2s; }
+  .nav-links a:hover { color: var(--text); }
+  .nav-cta { display: flex; gap: 0.75rem; align-items: center; }
+  .btn-ghost { padding: 0.5rem 1.25rem; border: 1px solid var(--border-mid); background: transparent; color: var(--text-mid); border-radius: 8px; font-size: 0.875rem; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; text-decoration: none; }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-muted); background: var(--bg); }
+  .btn-blue { padding: 0.5rem 1.4rem; background: var(--blue); color: #fff; border: none; border-radius: 8px; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 0.4rem; }
+  .btn-blue:hover { background: var(--blue-dark); transform: translateY(-1px); box-shadow: var(--shadow-blue); }
+
+  /* ── HERO ── */
+  .hero { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 8rem 2rem 5rem; background: var(--white); position: relative; overflow: hidden; }
+  .hero-bg { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 60% 40%, rgba(37,99,235,0.06) 0%, transparent 70%); pointer-events: none; }
+  .hero-dots { position: absolute; inset: 0; background-image: radial-gradient(circle, var(--border) 1px, transparent 1px); background-size: 32px 32px; opacity: 0.5; pointer-events: none; mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, black 30%, transparent 80%); }
+  .hero-inner { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center; max-width: 1100px; width: 100%; }
+
+  .hero-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.9rem; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 100px; font-size: 0.75rem; font-weight: 500; color: var(--blue); margin-bottom: 1.75rem; width: fit-content; letter-spacing: 0.05em; }
+  .bdot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .hero h1 { font-family: 'Syne', sans-serif; font-size: clamp(2.5rem, 4.5vw, 4rem); font-weight: 800; line-height: 1.07; letter-spacing: -0.035em; margin-bottom: 1.5rem; color: var(--navy); }
+  .hero h1 em { font-style: normal; color: var(--blue); }
+  .hero-desc { font-size: 1.05rem; color: var(--text-mid); line-height: 1.75; font-weight: 400; margin-bottom: 2.5rem; max-width: 460px; }
+  .hero-actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-bottom: 2.5rem; }
+
+  .btn-blue-lg { padding: 0.875rem 2rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.25s; font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-blue); }
+  .btn-blue-lg:hover { background: var(--blue-dark); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(37,99,235,0.4); }
+  .btn-outline-lg { padding: 0.875rem 2rem; background: var(--white); color: var(--text-mid); border: 1px solid var(--border-mid); border-radius: 10px; font-size: 0.95rem; font-weight: 500; cursor: pointer; transition: all 0.25s; font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm); }
+  .btn-outline-lg:hover { color: var(--text); border-color: var(--text-muted); background: var(--bg); }
+
+  .trust { display: flex; align-items: center; gap: 0.75rem; font-size: 0.8rem; color: var(--text-muted); }
+  .trust-avs { display: flex; }
+  .tav { width: 28px; height: 28px; border-radius: 50%; border: 2px solid white; margin-left: -8px; }
+  .tav:first-child { margin-left: 0; }
+
+  /* HERO CARD */
+  .hero-card { background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 1.75rem; box-shadow: var(--shadow-lg); position: relative; }
+  .hero-card::before { content: ''; position: absolute; top: 0; left: 2rem; right: 2rem; height: 2px; background: linear-gradient(90deg, transparent, var(--blue), var(--blue-light), transparent); border-radius: 2px; }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .card-label { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .card-live { display: flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; color: #16a34a; padding: 0.25rem 0.75rem; background: #f0fdf4; border-radius: 100px; border: 1px solid #bbf7d0; }
+  .ldot { width: 5px; height: 5px; border-radius: 50%; background: #16a34a; animation: pulse 2s infinite; }
+  .card-text-box { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; font-size: 0.875rem; color: var(--text-mid); line-height: 1.6; margin-bottom: 1.25rem; font-style: italic; font-weight: 400; }
+  .card-voice-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1.25rem; }
+  .vavatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #60a5fa); flex-shrink: 0; }
+  .vinfo { flex: 1; }
+  .vname { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+  .vlang { font-size: 0.75rem; color: var(--text-muted); }
+  .vbars { display: flex; align-items: center; gap: 2px; height: 22px; }
+  .vb { width: 3px; border-radius: 2px; background: var(--blue); animation: vba 1.2s ease-in-out infinite alternate; }
+  .vb:nth-child(1){height:30%;animation-delay:0s}.vb:nth-child(2){height:80%;animation-delay:.15s}.vb:nth-child(3){height:55%;animation-delay:.3s}.vb:nth-child(4){height:100%;animation-delay:.45s}.vb:nth-child(5){height:65%;animation-delay:.6s}.vb:nth-child(6){height:40%;animation-delay:.75s}.vb:nth-child(7){height:75%;animation-delay:.9s}
+  @keyframes vba { from{transform:scaleY(.4);opacity:.5} to{transform:scaleY(1);opacity:1} }
+  .prog-track { height: 5px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .prog-fill { height: 100%; width: 62%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; }
+  .prog-labels { display: flex; justify-content: space-between; font-size: 0.7rem; color: var(--text-muted); margin-bottom: 1.25rem; }
+  .card-btn-gen { width: 100%; padding: 0.875rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .card-btn-gen:hover { background: var(--blue-dark); }
+  .ftag { position: absolute; padding: 0.35rem 0.9rem; background: var(--white); border: 1px solid var(--border); border-radius: 100px; font-size: 0.75rem; color: var(--text-mid); white-space: nowrap; box-shadow: var(--shadow); font-weight: 500; }
+  .ft1 { top: -14px; right: 24px; }
+  .ft2 { bottom: -14px; left: 20px; }
+
+  /* ── STATS ── */
+  .stats { background: var(--navy); border-top: 1px solid rgba(255,255,255,0.06); }
+  .stats-inner { max-width: 1100px; margin: 0 auto; padding: 3rem 2rem; display: grid; grid-template-columns: repeat(4,1fr); gap: 1px; }
+  .scard { text-align: center; padding: 2rem 1rem; border-right: 1px solid rgba(255,255,255,0.08); }
+  .scard:last-child { border-right: none; }
+  .snum { font-family: 'Syne', sans-serif; font-size: 2.5rem; font-weight: 800; color: #fff; line-height: 1; margin-bottom: 0.4rem; letter-spacing: -0.03em; }
+  .snum span { color: var(--blue-light); }
+  .slbl { font-size: 0.78rem; color: rgba(255,255,255,0.4); letter-spacing: 0.06em; text-transform: uppercase; }
+
+  /* ── SECTION UTILS ── */
+  .sec { max-width: 1100px; margin: 0 auto; padding: 6rem 2rem; }
+  .eyebrow { display: flex; align-items: center; gap: 0.75rem; font-size: 0.75rem; font-weight: 600; color: var(--blue); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem; }
+  .eline { width: 24px; height: 1.5px; background: var(--blue); border-radius: 2px; }
+  .stitle { font-family: 'Syne', sans-serif; font-size: clamp(1.9rem, 3.5vw, 2.75rem); font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; margin-bottom: 1rem; color: var(--navy); }
+  .ssub { font-size: 1rem; color: var(--text-mid); max-width: 460px; line-height: 1.7; }
+
+  /* ── FEATURES ── */
+  .fgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; margin-top: 4rem; }
+  .fc { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; transition: all 0.3s; box-shadow: var(--shadow-sm); }
+  .fc:hover { border-color: var(--blue-border); box-shadow: var(--shadow); transform: translateY(-3px); }
+  .ficon { width: 46px; height: 46px; border-radius: 12px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; margin-bottom: 1.25rem; }
+  .ficon svg { width: 20px; height: 20px; }
+  .fc h3 { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; margin-bottom: 0.6rem; color: var(--navy); }
+  .fc p { font-size: 0.875rem; color: var(--text-mid); line-height: 1.7; }
+
+  /* ── HOW ── */
+  .how { background: var(--bg); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6rem 2rem; }
+  .how-in { max-width: 1100px; margin: 0 auto; }
+  .sgrid { display: grid; grid-template-columns: repeat(4,1fr); gap: 1.5rem; margin-top: 4rem; }
+  .step { background: var(--white); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem 1.5rem; display: flex; flex-direction: column; gap: 0.75rem; transition: all 0.3s; box-shadow: var(--shadow-sm); }
+  .step:hover { border-color: var(--blue-border); box-shadow: var(--shadow); }
+  .snum2 { width: 36px; height: 36px; border-radius: 10px; background: var(--blue); display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; font-size: 0.875rem; font-weight: 800; color: #fff; }
+  .step h4 { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; color: var(--navy); }
+  .step p { font-size: 0.825rem; color: var(--text-mid); line-height: 1.65; }
+
+  /* ── PRICING ── */
+  .psec { max-width: 1100px; margin: 0 auto; padding: 6rem 2rem; }
+  .phead { text-align: center; margin-bottom: 4rem; }
+  .phead .eyebrow { justify-content: center; }
+  .phead .ssub { margin: 0 auto; text-align: center; }
+  .pgrid { display: grid; grid-template-columns: repeat(3,1fr); gap: 1.5rem; }
+  .pcard { background: var(--white); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; position: relative; transition: all 0.3s; box-shadow: var(--shadow-sm); }
+  .pcard:hover { box-shadow: var(--shadow); transform: translateY(-4px); }
+  .pcard.pop { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue), var(--shadow-lg); }
+  .pcard.pop::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 20px 20px 0 0; }
+  .pbadge { display: inline-block; padding: 0.25rem 0.875rem; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 100px; font-size: 0.7rem; font-weight: 600; color: var(--blue); letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 1.25rem; }
+  .pname { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .pprice { font-family: 'Syne', sans-serif; font-size: 3rem; font-weight: 800; color: var(--navy); letter-spacing: -0.04em; line-height: 1; margin-bottom: 0.35rem; }
+  .pprice sup { font-size: 1.25rem; vertical-align: super; }
+  .pprice small { font-size: 1rem; font-weight: 400; color: var(--text-muted); font-family: 'Inter', sans-serif; letter-spacing: 0; }
+  .pdesc { font-size: 0.85rem; color: var(--text-mid); margin: 0.75rem 0 1.5rem; line-height: 1.6; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .pfeats { list-style: none; display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 2rem; }
+  .pfeats li { display: flex; align-items: center; gap: 0.7rem; font-size: 0.875rem; color: var(--text-mid); }
+  .chk { width: 18px; height: 18px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--blue); font-size: 10px; font-weight: 700; }
+  .pbtn { width: 100%; padding: 0.875rem; border-radius: 10px; font-size: 0.9rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; text-align: center; text-decoration: none; display: block; }
+  .pbtn-out { background: transparent; border: 1px solid var(--border-mid); color: var(--text-mid); }
+  .pbtn-out:hover { border-color: var(--text-muted); color: var(--text); background: var(--bg); }
+  .pbtn-fill { background: var(--blue); border: none; color: #fff; box-shadow: var(--shadow-blue); }
+  .pbtn-fill:hover { background: var(--blue-dark); transform: translateY(-1px); }
+
+  /* ── CTA ── */
+  .cta { padding: 7rem 2rem; text-align: center; background: var(--navy); position: relative; overflow: hidden; }
+  .cta::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 60% 70% at 50% 50%, rgba(37,99,235,0.25), transparent 70%); }
+  .cta-dots { position: absolute; inset: 0; background-image: radial-gradient(circle, rgba(255,255,255,0.07) 1px, transparent 1px); background-size: 32px 32px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 80%); }
+  .cta h2 { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 1.25rem; color: #fff; position: relative; }
+  .cta h2 em { font-style: normal; color: var(--blue-light); }
+  .cta p { color: rgba(255,255,255,0.55); font-size: 1rem; margin-bottom: 2.5rem; position: relative; }
+  .cta-acts { display: flex; gap: 1rem; justify-content: center; position: relative; flex-wrap: wrap; }
+  .btn-white-lg { padding: 0.875rem 2rem; background: #fff; color: var(--navy); border: none; border-radius: 10px; font-size: 0.95rem; font-weight: 600; cursor: pointer; transition: all 0.25s; font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-white-lg:hover { background: #f0f4ff; transform: translateY(-2px); }
+  .btn-white-outline { padding: 0.875rem 2rem; background: transparent; color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.25); border-radius: 10px; font-size: 0.95rem; cursor: pointer; transition: all 0.25s; font-family: 'Inter', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 0.5rem; }
+  .btn-white-outline:hover { color: #fff; border-color: rgba(255,255,255,0.5); background: rgba(255,255,255,0.06); }
+
+  /* ── FOOTER ── */
+  footer { background: var(--navy); border-top: 1px solid rgba(255,255,255,0.08); padding: 4rem 2rem 2rem; }
+  .ftop { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 3rem; margin-bottom: 3rem; }
+  .fbrand .logo { display: block; margin-bottom: 1rem; color: #fff; }
+  .fbrand .logo span { color: var(--blue-light); }
+  .fbrand p { font-size: 0.875rem; color: rgba(255,255,255,0.35); line-height: 1.7; max-width: 240px; }
+  .fcol h5 { font-size: 0.75rem; font-weight: 600; color: rgba(255,255,255,0.5); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 1rem; }
+  .fcol ul { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; }
+  .fcol ul li a { font-size: 0.875rem; color: rgba(255,255,255,0.3); text-decoration: none; transition: color 0.2s; }
+  .fcol ul li a:hover { color: rgba(255,255,255,0.6); }
+  .fbot { max-width: 1100px; margin: 0 auto; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+  .fbot p { font-size: 0.8rem; color: rgba(255,255,255,0.25); }
+  .fbot-links { display: flex; gap: 1.5rem; }
+  .fbot-links a { font-size: 0.8rem; color: rgba(255,255,255,0.25); text-decoration: none; transition: color 0.2s; }
+  .fbot-links a:hover { color: rgba(255,255,255,0.5); }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    nav { padding: 0 1.5rem; }
+    .nav-links { display: none; }
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero-right { display: none; }
+    .stats-inner { grid-template-columns: repeat(2,1fr); }
+    .fgrid { grid-template-columns: 1fr 1fr; }
+    .sgrid { grid-template-columns: 1fr 1fr; }
+    .pgrid { grid-template-columns: 1fr; max-width: 400px; margin: 0 auto; }
+    .ftop { grid-template-columns: 1fr 1fr; }
+    .fbot { flex-direction: column; text-align: center; }
+    .scard { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .scard:last-child { border-bottom: none; }
+  }
+  @media (max-width: 560px) {
+    .fgrid { grid-template-columns: 1fr; }
+    .sgrid { grid-template-columns: 1fr; }
+    .ftop { grid-template-columns: 1fr; }
+  }
+
+  /* Fade in */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(18px)} to{opacity:1;transform:translateY(0)} }
+  .hero-left > * { opacity: 0; animation: fadeUp 0.65s ease forwards; }
+  .hero-left > *:nth-child(1){animation-delay:.1s}
+  .hero-left > *:nth-child(2){animation-delay:.2s}
+  .hero-left > *:nth-child(3){animation-delay:.3s}
+  .hero-left > *:nth-child(4){animation-delay:.4s}
+  .hero-left > *:nth-child(5){animation-delay:.5s}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="logo">Dave<span>Ai</span>Lab</a>
+  <ul class="nav-links">
+    <li><a href="#features">Features</a></li>
+    <li><a href="#how">How it works</a></li>
+    <li><a href="#pricing">Pricing</a></li>
+    <li><a href="#">Voices</a></li>
+    <li><a href="#">API Docs</a></li>
+  </ul>
+  <div class="nav-cta">
+    <a href="login.html" class="btn-ghost">Sign in</a>
+    <a href="register.html" class="btn-blue">Get Started Free <svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M2.5 6.5h8M7 3l3.5 3.5L7 10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-dots"></div>
+  <div class="hero-inner">
+    <div class="hero-left">
+      <div class="hero-badge"><span class="bdot"></span> AI Voice Platform</div>
+      <h1>The most powerful<br><em>AI voice</em> platform<br>ever built.</h1>
+      <p class="hero-desc">Generate ultra-realistic speech, dub your content in 30+ languages, and clone any voice — all in one place.</p>
+      <div class="hero-actions">
+        <a href="register.html" class="btn-blue-lg">Start for free <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 7.5h9M8.5 4l3.5 3.5L8.5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a href="#" class="btn-outline-lg"><svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6.5" stroke="currentColor" stroke-width="1.2"/><path d="M6 5.25l4 2.25-4 2.25V5.25z" fill="currentColor"/></svg> Watch demo</a>
+      </div>
+      <div class="trust">
+        <div class="trust-avs">
+          <div class="tav" style="background:linear-gradient(135deg,#2563eb,#60a5fa)"></div>
+          <div class="tav" style="background:linear-gradient(135deg,#1d4ed8,#93c5fd)"></div>
+          <div class="tav" style="background:linear-gradient(135deg,#1e40af,#3b82f6)"></div>
+          <div class="tav" style="background:linear-gradient(135deg,#2563eb,#bfdbfe)"></div>
+        </div>
+        Trusted by 10,000+ creators worldwide
+      </div>
+    </div>
+
+    <div class="hero-right" style="position:relative">
+      <div class="ftag ft1">✦ 120+ voices available</div>
+      <div class="hero-card">
+        <div class="card-head">
+          <span class="card-label">TTS Studio</span>
+          <div class="card-live"><span class="ldot"></span> Generating…</div>
+        </div>
+        <div class="card-text-box">"Artificial intelligence is transforming how we communicate — giving every word a voice that resonates across cultures."</div>
+        <div class="card-voice-row">
+          <div class="vavatar"></div>
+          <div class="vinfo">
+            <div class="vname">DaveAI — Sarah</div>
+            <div class="vlang">English (US) · Natural</div>
+          </div>
+          <div class="vbars">
+            <div class="vb"></div><div class="vb"></div><div class="vb"></div>
+            <div class="vb"></div><div class="vb"></div><div class="vb"></div><div class="vb"></div>
+          </div>
+        </div>
+        <div class="prog-track"><div class="prog-fill"></div></div>
+        <div class="prog-labels"><span>Generating audio…</span><span>62%</span></div>
+        <button class="card-btn-gen">
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M7.5 1v13M1 7.5h13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Generate Speech
+        </button>
+      </div>
+      <div class="ftag ft2">⚡ Ready in &lt; 2 seconds</div>
+    </div>
+  </div>
+</div>
+
+<!-- STATS — Navy band -->
+<div class="stats">
+  <div class="stats-inner">
+    <div class="scard"><div class="snum">30<span>+</span></div><div class="slbl">Languages</div></div>
+    <div class="scard"><div class="snum">120<span>+</span></div><div class="slbl">Voices</div></div>
+    <div class="scard"><div class="snum">99<span>%</span></div><div class="slbl">Accuracy</div></div>
+    <div class="scard"><div class="snum">&lt;2<span>s</span></div><div class="slbl">Generation</div></div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="sec" id="features">
+  <div class="eyebrow"><span class="eline"></span>Features</div>
+  <h2 class="stitle">Everything you need<br>to craft the perfect voice</h2>
+  <p class="ssub">From text to speech, dubbing to cloning — one platform, unlimited possibilities.</p>
+  <div class="fgrid">
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><path d="M10 2a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M6 10a4 4 0 0 0 8 0M10 14v4M7 18h6" stroke-linecap="round"/></svg></div>
+      <h3>Text to Speech</h3>
+      <p>Transform any text into lifelike audio in seconds. 120+ voices, 30+ languages, full emotion control.</p>
+    </div>
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><circle cx="10" cy="10" r="8"/><path d="M4 10h12M10 4a12 12 0 0 1 0 12M10 4a12 12 0 0 0 0 12" stroke-linecap="round"/></svg></div>
+      <h3>AI Dubbing</h3>
+      <p>Upload any audio or video and instantly dub it into another language — preserving tone and rhythm.</p>
+    </div>
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><path d="M2 10c0-4.4 3.6-8 8-8s8 3.6 8 8-3.6 8-8 8" stroke-linecap="round"/><path d="M7 10c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3" stroke-linecap="round"/><circle cx="10" cy="10" r="1" fill="#2563eb"/></svg></div>
+      <h3>Voice Cloning</h3>
+      <p>Clone any voice from a short audio sample. Create your personal or branded AI voice.</p>
+    </div>
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><path d="M10 2v4M10 14v4M2 10h4M14 10h4M4.9 4.9l2.8 2.8M12.3 12.3l2.8 2.8M4.9 15.1l2.8-2.8M12.3 7.7l2.8-2.8" stroke-linecap="round"/></svg></div>
+      <h3>Ultra-fast API</h3>
+      <p>Integrate DaveAiLab into any app with our simple REST API. Full documentation included.</p>
+    </div>
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><rect x="3" y="6" width="14" height="10" rx="2"/><path d="M7 6V5a3 3 0 0 1 6 0v1" stroke-linecap="round"/><path d="M10 11v2" stroke-linecap="round"/></svg></div>
+      <h3>Voice Studio</h3>
+      <p>Fine-tune pitch, speed, volume and emotion for exactly the sound you need.</p>
+    </div>
+    <div class="fc">
+      <div class="ficon"><svg viewBox="0 0 20 20" fill="none" stroke="#2563eb" stroke-width="1.5"><path d="M4 14l3-3 2 2 4-4 3 3" stroke-linecap="round" stroke-linejoin="round"/><rect x="2" y="3" width="16" height="14" rx="2"/></svg></div>
+      <h3>History & Export</h3>
+      <p>All audio saved automatically. Download MP3, WAV or SRT. Full history always accessible.</p>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="how" id="how">
+  <div class="how-in">
+    <div class="eyebrow"><span class="eline"></span>How it works</div>
+    <h2 class="stitle">From text to audio<br>in three simple steps</h2>
+    <div class="sgrid">
+      <div class="step"><div class="snum2">01</div><h4>Write your text</h4><p>Type or paste any text — a script, article, or sentence in any language.</p></div>
+      <div class="step"><div class="snum2">02</div><h4>Choose a voice</h4><p>Browse 120+ voices or upload a sample to clone your own custom voice.</p></div>
+      <div class="step"><div class="snum2">03</div><h4>Generate audio</h4><p>Click generate. Audio is ready in under 2 seconds. Download or share instantly.</p></div>
+      <div class="step"><div class="snum2">04</div><h4>Scale with API</h4><p>Automate everything. Connect DaveAiLab to any tool via our REST API.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="psec" id="pricing">
+  <div class="phead">
+    <div class="eyebrow"><span class="eline"></span>Pricing</div>
+    <h2 class="stitle">Simple, transparent pricing</h2>
+    <p class="ssub">Start free. Scale when ready. No hidden fees.</p>
+  </div>
+  <div class="pgrid">
+    <div class="pcard">
+      <div class="pname">Free</div>
+      <div class="pprice">$0<small>/mo</small></div>
+      <p class="pdesc">Discover DaveAiLab and test every feature at no cost.</p>
+      <ul class="pfeats">
+        <li><span class="chk">✓</span>10,000 characters/month</li>
+        <li><span class="chk">✓</span>20+ voices</li>
+        <li><span class="chk">✓</span>MP3 download</li>
+        <li><span class="chk">✓</span>5 min dubbing/month</li>
+        <li><span class="chk">✓</span>1 voice clone</li>
+      </ul>
+      <a href="register.html" class="pbtn pbtn-out">Get started free</a>
+    </div>
+    <div class="pcard pop">
+      <div class="pbadge">Most Popular</div>
+      <div class="pname">Pro</div>
+      <div class="pprice"><sup>$</sup>19<small>/mo</small></div>
+      <p class="pdesc">For creators and professionals who need more power.</p>
+      <ul class="pfeats">
+        <li><span class="chk">✓</span>500,000 characters/month</li>
+        <li><span class="chk">✓</span>120+ premium voices</li>
+        <li><span class="chk">✓</span>MP3, WAV, SRT export</li>
+        <li><span class="chk">✓</span>60 min dubbing/month</li>
+        <li><span class="chk">✓</span>5 voice clones</li>
+        <li><span class="chk">✓</span>Priority generation</li>
+      </ul>
+      <a href="register.html" class="pbtn pbtn-fill">Start Pro — $19/mo</a>
+    </div>
+    <div class="pcard">
+      <div class="pname">Enterprise</div>
+      <div class="pprice" style="font-size:2.25rem;padding-top:.5rem">Custom</div>
+      <p class="pdesc">For teams and businesses at scale.</p>
+      <ul class="pfeats">
+        <li><span class="chk">✓</span>Unlimited characters</li>
+        <li><span class="chk">✓</span>All voices + custom</li>
+        <li><span class="chk">✓</span>All export formats</li>
+        <li><span class="chk">✓</span>Unlimited dubbing</li>
+        <li><span class="chk">✓</span>Unlimited voice clones</li>
+        <li><span class="chk">✓</span>Dedicated API + SLA</li>
+        <li><span class="chk">✓</span>Priority support</li>
+      </ul>
+      <a href="mailto:contact@daveailab.com" class="pbtn pbtn-out">Contact sales</a>
+    </div>
+  </div>
+</div>
+
+<!-- CTA -->
+<div class="cta">
+  <div class="cta-dots"></div>
+  <h2>Ready to give your words<br>a <em>voice?</em></h2>
+  <p>Join thousands of creators already using DaveAiLab</p>
+  <div class="cta-acts">
+    <a href="register.html" class="btn-white-lg">Start for free today <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 7.5h9M8.5 4l3.5 3.5L8.5 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+    <a href="#pricing" class="btn-white-outline">View pricing</a>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ftop">
+    <div class="fbrand">
+      <a href="#" class="logo">Dave<span>Ai</span>Lab</a>
+      <p>The AI voice platform built for creators, businesses and developers worldwide.</p>
+    </div>
+    <div class="fcol"><h5>Product</h5><ul><li><a href="#">Text to Speech</a></li><li><a href="#">AI Dubbing</a></li><li><a href="#">Voice Cloning</a></li><li><a href="#">Voice Library</a></li><li><a href="#">API</a></li></ul></div>
+    <div class="fcol"><h5>Company</h5><ul><li><a href="#">About</a></li><li><a href="#">Blog</a></li><li><a href="#">Careers</a></li><li><a href="#">Contact</a></li></ul></div>
+    <div class="fcol"><h5>Legal</h5><ul><li><a href="#">Privacy Policy</a></li><li><a href="#">Terms of Service</a></li><li><a href="#">Cookie Policy</a></li></ul></div>
+  </div>
+  <div class="fbot">
+    <p>© 2025 DaveAiLab. All rights reserved.</p>
+    <div class="fbot-links"><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></div>
+  </div>
+</footer>
+
+</body>
+</html>

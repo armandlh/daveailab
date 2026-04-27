@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaveAiLab — TTS Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --white: #ffffff;
+    --bg: #f7f8fc;
+    --bg2: #f0f2f9;
+    --border: #e4e8f0;
+    --border-mid: #d0d6e8;
+    --text: #0f1a2e;
+    --text-mid: #3d4f6e;
+    --text-muted: #7a8aaa;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-light: #3b82f6;
+    --blue-bg: #eff4ff;
+    --blue-border: #c7d9fd;
+    --navy: #0d1f3c;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --shadow-sm: 0 1px 3px rgba(15,26,46,0.06);
+    --shadow: 0 4px 16px rgba(15,26,46,0.08);
+    --shadow-lg: 0 12px 40px rgba(15,26,46,0.12);
+    --shadow-blue: 0 4px 20px rgba(37,99,235,0.28);
+    --sidebar: 260px;
+    --topbar: 64px;
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; display: flex; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: var(--sidebar); background: var(--navy); display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; position: relative; overflow: hidden; }
+  .sidebar::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 50% at 50% 0%, rgba(37,99,235,0.18), transparent 60%); pointer-events: none; }
+  .sb-logo { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-logo a { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: #fff; text-decoration: none; }
+  .sb-logo a span { color: var(--blue-light); }
+
+  .sb-section { padding: 1rem 1rem 0.5rem; }
+  .sb-section-label { font-size: 0.65rem; font-weight: 600; color: rgba(255,255,255,0.25); letter-spacing: 0.12em; text-transform: uppercase; padding: 0 0.5rem; margin-bottom: 0.4rem; }
+
+  .sb-nav { list-style: none; display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
+  .sb-nav li a { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; border-radius: 9px; font-size: 0.875rem; font-weight: 400; color: rgba(255,255,255,0.5); text-decoration: none; transition: all 0.2s; }
+  .sb-nav li a:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+  .sb-nav li a.active { background: rgba(37,99,235,0.25); color: #fff; font-weight: 500; }
+  .sb-nav li a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+  .sb-nav li a.active svg { opacity: 1; }
+
+  .sb-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 0.75rem 1rem; }
+
+  .sb-credits { margin: auto 1rem 0; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; position: relative; z-index: 2; margin-bottom: 1rem; }
+  .sb-credits-label { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-bottom: 0.4rem; letter-spacing: 0.04em; }
+  .sb-credits-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 0.35rem; }
+  .sb-credits-fill { height: 100%; width: 35%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; }
+  .sb-credits-text { font-size: 0.72rem; color: rgba(255,255,255,0.4); display: flex; justify-content: space-between; }
+  .sb-credits-text span:last-child { color: var(--blue-light); }
+  .sb-upgrade { display: block; margin-top: 0.75rem; padding: 0.5rem; background: var(--blue); color: #fff; border-radius: 8px; text-align: center; font-size: 0.78rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .sb-upgrade:hover { background: var(--blue-dark); }
+
+  .sb-user { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #60a5fa); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  .sb-user-info { flex: 1; min-width: 0; }
+  .sb-user-name { font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-user-plan { font-size: 0.68rem; color: rgba(255,255,255,0.3); }
+  .sb-logout { color: rgba(255,255,255,0.25); transition: color 0.2s; background: none; border: none; cursor: pointer; padding: 0; display: flex; }
+  .sb-logout:hover { color: rgba(255,255,255,0.6); }
+
+  /* ── MAIN ── */
+  .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* TOPBAR */
+  .topbar { height: var(--topbar); background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; flex-shrink: 0; }
+  .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+  .topbar-left p { font-size: 0.78rem; color: var(--text-muted); }
+  .topbar-right { display: flex; align-items: center; gap: 0.75rem; }
+  .topbar-badge { padding: 0.3rem 0.75rem; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 100px; font-size: 0.72rem; font-weight: 600; color: var(--blue); }
+
+  /* CONTENT */
+  .content { flex: 1; overflow-y: auto; padding: 1.75rem 2rem; }
+
+  /* ENGINE TABS */
+  .engine-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .etab { padding: 0.45rem 1rem; border: 1px solid var(--border-mid); background: var(--white); border-radius: 8px; font-size: 0.8rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; }
+  .etab:hover { border-color: var(--blue-border); color: var(--blue); background: var(--blue-bg); }
+  .etab.active { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+
+  /* GRID */
+  .studio-grid { display: grid; grid-template-columns: 1fr 340px; gap: 1.5rem; align-items: start; }
+
+  /* CARD */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .card-head { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 1.5rem; }
+
+  /* TEXTAREA */
+  .text-area-wrap { position: relative; }
+  textarea { width: 100%; min-height: 220px; padding: 1rem; border: 1px solid var(--border-mid); border-radius: 12px; font-size: 0.9rem; color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.7; resize: vertical; outline: none; transition: border-color 0.2s; background: var(--white); }
+  textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+  textarea::placeholder { color: var(--text-muted); }
+  .char-count { text-align: right; font-size: 0.72rem; color: var(--text-muted); margin-top: 0.4rem; }
+  .char-count span { color: var(--blue); font-weight: 600; }
+
+  /* VOICE SELECTOR */
+  .voice-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem; margin-bottom: 1.25rem; }
+  .voice-card { padding: 0.875rem; border: 1.5px solid var(--border); border-radius: 12px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.75rem; background: var(--white); }
+  .voice-card:hover { border-color: var(--blue-border); background: var(--blue-bg); }
+  .voice-card.selected { border-color: var(--blue); background: var(--blue-bg); }
+  .voice-avatar { width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  .voice-info { flex: 1; min-width: 0; }
+  .voice-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+  .voice-meta { font-size: 0.7rem; color: var(--text-muted); }
+  .voice-play { width: 26px; height: 26px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s; }
+  .voice-play:hover { background: var(--blue); border-color: var(--blue); }
+  .voice-play:hover svg { stroke: #fff; }
+  .voice-play svg { width: 10px; height: 10px; stroke: var(--blue); margin-left: 1px; }
+
+  /* SETTINGS PANEL */
+  .setting-row { margin-bottom: 1.25rem; }
+  .setting-label { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 600; color: var(--text-mid); margin-bottom: 0.5rem; }
+  .setting-value { color: var(--blue); font-weight: 700; }
+  input[type="range"] { width: 100%; height: 4px; accent-color: var(--blue); cursor: pointer; }
+
+  select { width: 100%; padding: 0.625rem 0.875rem; border: 1px solid var(--border-mid); border-radius: 9px; font-size: 0.875rem; color: var(--text); background: var(--white); font-family: 'Inter', sans-serif; outline: none; cursor: pointer; transition: border-color 0.2s; }
+  select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+
+  /* FORMAT TOGGLES */
+  .format-btns { display: flex; gap: 0.5rem; }
+  .fmt-btn { padding: 0.4rem 0.875rem; border: 1px solid var(--border-mid); border-radius: 7px; font-size: 0.78rem; font-weight: 500; color: var(--text-muted); cursor: pointer; transition: all 0.2s; font-family: 'Inter', sans-serif; background: var(--white); }
+  .fmt-btn:hover { border-color: var(--blue-border); color: var(--blue); }
+  .fmt-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+
+  /* GENERATE BUTTON */
+  .btn-generate { width: 100%; padding: 1rem; background: var(--blue); color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; font-family: 'Syne', sans-serif; transition: all 0.25s; box-shadow: var(--shadow-blue); display: flex; align-items: center; justify-content: center; gap: 0.6rem; letter-spacing: 0.01em; }
+  .btn-generate:hover { background: var(--blue-dark); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(37,99,235,0.4); }
+  .btn-generate:disabled { background: var(--border-mid); color: var(--text-muted); box-shadow: none; transform: none; cursor: not-allowed; }
+
+  /* PROGRESS */
+  .gen-progress { display: none; margin-top: 1rem; }
+  .gen-progress.show { display: block; }
+  .gen-bar { height: 5px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .gen-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; transition: width 0.3s ease; }
+  .gen-status { font-size: 0.75rem; color: var(--text-muted); text-align: center; }
+
+  /* AUDIO PLAYER */
+  .audio-result { display: none; margin-top: 1.25rem; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+  .audio-result.show { display: block; }
+  .audio-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .audio-title { font-size: 0.8rem; font-weight: 600; color: var(--text-mid); }
+  .audio-duration { font-size: 0.75rem; color: var(--text-muted); }
+  .waveform { display: flex; align-items: center; gap: 2px; height: 40px; margin-bottom: 1rem; cursor: pointer; }
+  .wbar { flex: 1; border-radius: 2px; background: var(--blue-border); transition: background 0.2s; }
+  .wbar.played { background: var(--blue); }
+  .player-controls { display: flex; align-items: center; gap: 0.875rem; }
+  .play-btn-main { width: 40px; height: 40px; border-radius: 50%; background: var(--blue); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all 0.2s; box-shadow: var(--shadow-blue); }
+  .play-btn-main:hover { background: var(--blue-dark); transform: scale(1.05); }
+  .play-btn-main svg { margin-left: 2px; }
+  .track-bar { flex: 1; height: 4px; background: var(--border-mid); border-radius: 4px; position: relative; cursor: pointer; }
+  .track-fill { height: 100%; width: 0%; background: var(--blue); border-radius: 4px; transition: width 0.1s; }
+  .time-display { font-size: 0.72rem; color: var(--text-muted); font-variant-numeric: tabular-nums; min-width: 70px; text-align: right; }
+  .audio-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
+  .action-btn { flex: 1; padding: 0.6rem; border: 1px solid var(--border-mid); background: var(--white); border-radius: 9px; font-size: 0.78rem; font-weight: 500; color: var(--text-mid); cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+  .action-btn:hover { border-color: var(--blue-border); color: var(--blue); background: var(--blue-bg); }
+  .action-btn.dl { background: var(--success-bg); border-color: var(--success-border); color: var(--success); }
+  .action-btn.dl:hover { background: #dcfce7; }
+
+  /* HISTORY */
+  .history-list { display: flex; flex-direction: column; gap: 0.625rem; }
+  .history-item { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; cursor: pointer; transition: all 0.2s; }
+  .history-item:hover { border-color: var(--blue-border); background: var(--blue-bg); }
+  .history-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .history-icon svg { width: 15px; height: 15px; stroke: var(--blue); }
+  .history-info { flex: 1; min-width: 0; }
+  .history-text { font-size: 0.8rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 1px; }
+  .history-dl { color: var(--text-muted); transition: color 0.2s; background: none; border: none; cursor: pointer; padding: 0; }
+  .history-dl:hover { color: var(--blue); }
+
+  /* CREDITS BOX */
+  .credits-box { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 14px; padding: 1.25rem; margin-top: 1.5rem; }
+  .credits-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+  .credits-title { font-size: 0.78rem; font-weight: 600; color: var(--blue); }
+  .credits-num { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--navy); }
+  .credits-bar2 { height: 6px; background: rgba(37,99,235,0.15); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .credits-fill2 { height: 100%; width: 35%; background: var(--blue); border-radius: 4px; }
+  .credits-sub { font-size: 0.72rem; color: var(--text-muted); }
+  .btn-upgrade { display: block; margin-top: 0.875rem; padding: 0.625rem; background: var(--blue); color: #fff; border-radius: 9px; text-align: center; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .btn-upgrade:hover { background: var(--blue-dark); }
+
+  /* RESPONSIVE */
+  @media (max-width: 1024px) { .studio-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 768px) { .sidebar { display: none; } .content { padding: 1.25rem; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo"><a href="index.html">Dave<span>Ai</span>Lab</a></div>
+
+  <div class="sb-section">
+    <div class="sb-section-label">Studio</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html" class="active">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V4a3 3 0 0 1 3-3z"/><path d="M4 8a4 4 0 0 0 8 0M8 12v3M6 15h4" stroke-linecap="round"/></svg>
+        Text to Speech
+      </a></li>
+      <li><a href="dubbing.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M3 8h10M8 3a9 9 0 0 1 0 10M8 3a9 9 0 0 0 0 10" stroke-linecap="round"/></svg>
+        AI Dubbing
+      </a></li>
+      <li><a href="cloning.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 8C1 4.1 4.1 1 8 1s7 3.1 7 7-3.1 7-7 7" stroke-linecap="round"/><path d="M5 8c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3" stroke-linecap="round"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>
+        Voice Cloning
+      </a></li>
+    </ul>
+  </div>
+
+  <div class="sb-divider"></div>
+
+  <div class="sb-section">
+    <div class="sb-section-label">Account</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>
+        Dashboard
+      </a></li>
+      <li><a href="history.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M8 4v4l3 2" stroke-linecap="round"/></svg>
+        History
+      </a></li>
+      <li><a href="pricing.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6h14" stroke-linecap="round"/></svg>
+        Upgrade Plan
+      </a></li>
+      <li><a href="settings.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M3.1 12.9l1.4-1.4M11.5 4.5l1.4-1.4" stroke-linecap="round"/></svg>
+        Settings
+      </a></li>
+    </ul>
+  </div>
+
+  <div class="sb-credits">
+    <div class="sb-credits-label">Monthly Credits</div>
+    <div class="sb-credits-bar"><div class="sb-credits-fill"></div></div>
+    <div class="sb-credits-text"><span>3,500 / 10,000</span><span>Free Plan</span></div>
+    <a href="pricing.html" class="sb-upgrade">⚡ Upgrade to Pro</a>
+  </div>
+
+  <div class="sb-user">
+    <div class="sb-avatar">DA</div>
+    <div class="sb-user-info">
+      <div class="sb-user-name">Dave User</div>
+      <div class="sb-user-plan">Free Plan</div>
+    </div>
+    <button class="sb-logout" title="Sign out">
+      <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 10l3-2.5L10 5M5 7.5h8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Text to Speech Studio</h1>
+      <p>Convert your text into natural AI voice</p>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">🎙️ ElevenLabs Engine</div>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+
+    <!-- ENGINE TABS -->
+    <div class="engine-tabs">
+      <button class="etab active" onclick="setEngine(this,'elevenlabs')">ElevenLabs</button>
+      <button class="etab" onclick="setEngine(this,'minimax')">Minimax</button>
+      <button class="etab" onclick="setEngine(this,'edge')">Edge</button>
+      <button class="etab" onclick="setEngine(this,'proxy')">Proxy</button>
+    </div>
+
+    <div class="studio-grid">
+
+      <!-- LEFT — TEXT + PLAYER -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- TEXT INPUT -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Your Text</span>
+            <div style="display:flex;gap:0.5rem">
+              <button onclick="clearText()" style="font-size:0.75rem;color:var(--text-muted);background:none;border:none;cursor:pointer;font-family:'Inter',sans-serif">Clear</button>
+              <button onclick="pasteText()" style="font-size:0.75rem;color:var(--blue);background:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-weight:500">Paste</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <textarea id="tts-text" placeholder="Type or paste your text here… The AI will convert it into natural speech." oninput="updateCount()"></textarea>
+            <div class="char-count">Characters: <span id="char-count">0</span> / 10,000</div>
+          </div>
+        </div>
+
+        <!-- GENERATE BUTTON + PROGRESS -->
+        <div class="card">
+          <div class="card-body">
+            <button class="btn-generate" id="gen-btn" onclick="generateSpeech()">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M9 1a5 5 0 0 1 5 5v5a5 5 0 0 1-10 0V6a5 5 0 0 1 5-5z" stroke="currentColor" stroke-width="1.5"/><path d="M5 9a4 4 0 0 0 8 0" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              Generate Speech
+            </button>
+
+            <!-- PROGRESS -->
+            <div class="gen-progress" id="gen-progress">
+              <div class="gen-bar"><div class="gen-fill" id="gen-fill"></div></div>
+              <div class="gen-status" id="gen-status">Initializing…</div>
+            </div>
+
+            <!-- AUDIO RESULT -->
+            <div class="audio-result" id="audio-result">
+              <div class="audio-top">
+                <span class="audio-title">Generated Audio</span>
+                <span class="audio-duration" id="audio-dur">0:00</span>
+              </div>
+              <div class="waveform" id="waveform"></div>
+              <div class="player-controls">
+                <button class="play-btn-main" id="play-btn" onclick="togglePlay()">
+                  <svg id="play-icon" width="14" height="14" viewBox="0 0 14 14" fill="white"><path d="M3.5 2.5l8 4.5-8 4.5V2.5z"/></svg>
+                </button>
+                <div class="track-bar" onclick="seekTrack(event)">
+                  <div class="track-fill" id="track-fill"></div>
+                </div>
+                <span class="time-display" id="time-display">0:00 / 0:00</span>
+              </div>
+              <div class="audio-actions">
+                <button class="action-btn" onclick="copyText()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="4" y="4" width="8" height="8" rx="1.5"/><path d="M1 9V2a1 1 0 0 1 1-1h7" stroke-linecap="round"/></svg>
+                  Copy text
+                </button>
+                <button class="action-btn" onclick="regenerate()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M11 2.5A6 6 0 1 0 12 7" stroke-linecap="round"/><path d="M9 1l2 1.5L9 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Regenerate
+                </button>
+                <button class="action-btn dl" onclick="downloadAudio()">
+                  <svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Download
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Recent Generations</span>
+            <a href="history.html" style="font-size:0.75rem;color:var(--blue);text-decoration:none;font-weight:500">View all</a>
+          </div>
+          <div class="card-body">
+            <div class="history-list">
+              <div class="history-item">
+                <div class="history-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                <div class="history-info">
+                  <div class="history-text">Welcome to DaveAiLab, the most powerful AI voice…</div>
+                  <div class="history-meta">Sarah · English · 2 min ago · MP3</div>
+                </div>
+                <button class="history-dl"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+              <div class="history-item">
+                <div class="history-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                <div class="history-info">
+                  <div class="history-text">Notre plateforme vous permet de créer des voix…</div>
+                  <div class="history-meta">Marie · French · 1 hour ago · MP3</div>
+                </div>
+                <button class="history-dl"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+              <div class="history-item">
+                <div class="history-icon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 2a3 3 0 0 1 3 3v3a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                <div class="history-info">
+                  <div class="history-text">The quarterly results exceeded all expectations…</div>
+                  <div class="history-meta">James · English · Yesterday · WAV</div>
+                </div>
+                <button class="history-dl"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT — SETTINGS -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- VOICE PICKER -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Voice</span>
+            <a href="#" style="font-size:0.75rem;color:var(--blue);text-decoration:none;font-weight:500">All voices →</a>
+          </div>
+          <div class="card-body">
+            <div class="voice-grid">
+              <div class="voice-card selected" onclick="selectVoice(this)">
+                <div class="voice-avatar" style="background:linear-gradient(135deg,#2563eb,#60a5fa)">SA</div>
+                <div class="voice-info"><div class="voice-name">Sarah</div><div class="voice-meta">EN · Female</div></div>
+                <div class="voice-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor" stroke="none"/></svg></div>
+              </div>
+              <div class="voice-card" onclick="selectVoice(this)">
+                <div class="voice-avatar" style="background:linear-gradient(135deg,#7c3aed,#a78bfa)">JA</div>
+                <div class="voice-info"><div class="voice-name">James</div><div class="voice-meta">EN · Male</div></div>
+                <div class="voice-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor" stroke="none"/></svg></div>
+              </div>
+              <div class="voice-card" onclick="selectVoice(this)">
+                <div class="voice-avatar" style="background:linear-gradient(135deg,#059669,#34d399)">MA</div>
+                <div class="voice-info"><div class="voice-name">Marie</div><div class="voice-meta">FR · Female</div></div>
+                <div class="voice-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor" stroke="none"/></svg></div>
+              </div>
+              <div class="voice-card" onclick="selectVoice(this)">
+                <div class="voice-avatar" style="background:linear-gradient(135deg,#dc2626,#f87171)">LU</div>
+                <div class="voice-info"><div class="voice-name">Lucas</div><div class="voice-meta">ES · Male</div></div>
+                <div class="voice-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="currentColor" stroke="none"/></svg></div>
+              </div>
+            </div>
+            <div class="setting-row">
+              <label style="font-size:0.78rem;font-weight:600;color:var(--text-mid);display:block;margin-bottom:0.4rem">Model</label>
+              <select id="model-select">
+                <option value="eleven_multilingual_v2">Eleven Multilingual v2</option>
+                <option value="eleven_monolingual_v1">Eleven Monolingual v1</option>
+                <option value="speech-2.6-hd">Minimax Speech 2.6 HD</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- VOICE SETTINGS -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">Voice Settings</span></div>
+          <div class="card-body">
+            <div class="setting-row">
+              <div class="setting-label">Stability <span class="setting-value" id="val-stability">50%</span></div>
+              <input type="range" min="0" max="100" value="50" oninput="updateSlider('stability',this.value)">
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">Similarity <span class="setting-value" id="val-similarity">75%</span></div>
+              <input type="range" min="0" max="100" value="75" oninput="updateSlider('similarity',this.value)">
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">Speed <span class="setting-value" id="val-speed">1.0x</span></div>
+              <input type="range" min="50" max="200" value="100" oninput="updateSpeed(this.value)">
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">Pitch <span class="setting-value" id="val-pitch">0</span></div>
+              <input type="range" min="-10" max="10" value="0" oninput="updatePitch(this.value)">
+            </div>
+            <div class="setting-row" style="margin-bottom:0">
+              <div class="setting-label" style="margin-bottom:0.5rem">Output Format</div>
+              <div class="format-btns">
+                <button class="fmt-btn active" onclick="setFormat(this)">MP3</button>
+                <button class="fmt-btn" onclick="setFormat(this)">WAV</button>
+                <button class="fmt-btn" onclick="setFormat(this)">SRT</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CREDITS -->
+        <div class="credits-box">
+          <div class="credits-top">
+            <span class="credits-title">Credits Remaining</span>
+          </div>
+          <div class="credits-num">3,500</div>
+          <div class="credits-bar2"><div class="credits-fill2"></div></div>
+          <div class="credits-sub">3,500 / 10,000 characters used this month</div>
+          <a href="pricing.html" class="btn-upgrade">⚡ Upgrade for more credits</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Char count
+  function updateCount() {
+    const v = document.getElementById('tts-text').value.length;
+    document.getElementById('char-count').textContent = v.toLocaleString();
+  }
+
+  // Clear / paste
+  function clearText() { document.getElementById('tts-text').value = ''; updateCount(); }
+  async function pasteText() {
+    try { const t = await navigator.clipboard.readText(); document.getElementById('tts-text').value = t; updateCount(); } catch(e) {}
+  }
+
+  // Engine tab
+  function setEngine(btn, engine) {
+    document.querySelectorAll('.etab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelector('.topbar-badge').textContent = '🎙️ ' + btn.textContent + ' Engine';
+    // Update model options per engine
+    const sel = document.getElementById('model-select');
+    if (engine === 'elevenlabs') {
+      sel.innerHTML = '<option>Eleven Multilingual v2</option><option>Eleven Monolingual v1</option>';
+    } else if (engine === 'minimax') {
+      sel.innerHTML = '<option>Speech 2.6 HD</option><option>Speech 2.6</option>';
+    } else {
+      sel.innerHTML = '<option>Default Model</option>';
+    }
+  }
+
+  // Voice select
+  function selectVoice(card) {
+    document.querySelectorAll('.voice-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+  }
+
+  // Sliders
+  function updateSlider(name, val) { document.getElementById('val-' + name).textContent = val + '%'; }
+  function updateSpeed(val) { document.getElementById('val-speed').textContent = (val / 100).toFixed(1) + 'x'; }
+  function updatePitch(val) { document.getElementById('val-pitch').textContent = val; }
+
+  // Format
+  function setFormat(btn) {
+    document.querySelectorAll('.fmt-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  // Generate speech — calls the real API
+  async function generateSpeech() {
+    const text = document.getElementById('tts-text').value.trim();
+    if (!text) { alert('Please enter some text first.'); return; }
+
+    const btn = document.getElementById('gen-btn');
+    const progress = document.getElementById('gen-progress');
+    const fill = document.getElementById('gen-fill');
+    const status = document.getElementById('gen-status');
+    const result = document.getElementById('audio-result');
+
+    btn.disabled = true;
+    result.classList.remove('show');
+    progress.classList.add('show');
+
+    // Animate progress
+    const steps = [
+      [10, 'Connecting to API…'],
+      [30, 'Processing text…'],
+      [55, 'Generating voice…'],
+      [80, 'Encoding audio…'],
+      [95, 'Almost ready…'],
+    ];
+    for (const [pct, msg] of steps) {
+      fill.style.width = pct + '%';
+      status.textContent = msg;
+      await sleep(400);
+    }
+
+    try {
+      // Get selected voice id — you can map voice names to real IDs here
+      const voiceId = getSelectedVoiceId();
+      const model = document.getElementById('model-select').value;
+      const API_KEY = 'sk_so56w6um32vxgcu54tam9ct23dvajy89xhphidxmog45uger'; // Your API key
+
+      const response = await fetch(`https://api.ai33.pro/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'xi-api-key': API_KEY },
+        body: JSON.stringify({ text: text, model_id: model, with_transcript: false })
+      });
+
+      fill.style.width = '100%';
+      status.textContent = 'Done!';
+      await sleep(300);
+
+      if (response.ok) {
+        const blob = await response.blob();
+        const url = URL.createObjectURL(blob);
+        showPlayer(url, text);
+      } else {
+        // If API returns task_id (async), poll for result
+        const data = await response.json();
+        if (data.task_id) {
+          status.textContent = 'Processing… (task: ' + data.task_id.slice(0,8) + '…)';
+          await pollTask(data.task_id, API_KEY);
+        } else {
+          showDemoPlayer();
+        }
+      }
+    } catch (err) {
+      showDemoPlayer();
+    }
+
+    progress.classList.remove('show');
+    btn.disabled = false;
+  }
+
+  async function pollTask(taskId, apiKey) {
+    for (let i = 0; i < 20; i++) {
+      await sleep(2000);
+      try {
+        const r = await fetch(`https://api.ai33.pro/v1/task/${taskId}`, { headers: { 'xi-api-key': apiKey } });
+        const d = await r.json();
+        if (d.status === 'done' && d.metadata?.audio_url) {
+          showPlayer(d.metadata.audio_url, document.getElementById('tts-text').value);
+          return;
+        }
+      } catch(e) {}
+    }
+    showDemoPlayer();
+  }
+
+  function getSelectedVoiceId() {
+    // Map voice names to real ElevenLabs voice IDs — update these with your real IDs
+    const voiceMap = { 'SA': '21m00Tcm4TlvDq8ikWAM', 'JA': 'AZnzlk1XvdvUeBnXmlld', 'MA': 'EXAVITQu4vr4xnSDxMaL', 'LU': 'VR6AewLTigWG4xSOukaG' };
+    const sel = document.querySelector('.voice-card.selected .voice-avatar');
+    return voiceMap[sel?.textContent?.trim()] || '21m00Tcm4TlvDq8ikWAM';
+  }
+
+  function showPlayer(url, text) {
+    const audio = new Audio(url);
+    const result = document.getElementById('audio-result');
+    const playBtn = document.getElementById('play-btn');
+    const playIcon = document.getElementById('play-icon');
+    const trackFill = document.getElementById('track-fill');
+    const timeDisplay = document.getElementById('time-display');
+    const audioDur = document.getElementById('audio-dur');
+    result.classList.add('show');
+    buildWaveform();
+
+    audio.onloadedmetadata = () => {
+      const dur = formatTime(audio.duration);
+      audioDur.textContent = dur;
+      timeDisplay.textContent = '0:00 / ' + dur;
+    };
+    audio.ontimeupdate = () => {
+      const pct = (audio.currentTime / audio.duration) * 100;
+      trackFill.style.width = pct + '%';
+      timeDisplay.textContent = formatTime(audio.currentTime) + ' / ' + formatTime(audio.duration);
+    };
+    audio.onended = () => { playIcon.innerHTML = '<path d="M3.5 2.5l8 4.5-8 4.5V2.5z"/>'; };
+
+    window._currentAudio = audio;
+
+    playBtn.onclick = () => {
+      if (audio.paused) {
+        audio.play();
+        playIcon.innerHTML = '<rect x="3" y="2" width="3" height="10" rx="1"/><rect x="8" y="2" width="3" height="10" rx="1"/>';
+      } else {
+        audio.pause();
+        playIcon.innerHTML = '<path d="M3.5 2.5l8 4.5-8 4.5V2.5z"/>';
+      }
+    };
+
+    window._currentAudioUrl = url;
+    window._currentText = text;
+  }
+
+  function showDemoPlayer() {
+    const result = document.getElementById('audio-result');
+    result.classList.add('show');
+    buildWaveform();
+    document.getElementById('audio-dur').textContent = '0:08';
+    document.getElementById('time-display').textContent = '0:00 / 0:08';
+  }
+
+  function buildWaveform() {
+    const wf = document.getElementById('waveform');
+    wf.innerHTML = '';
+    const heights = [30,70,50,90,40,80,60,100,45,75,55,85,35,65,50,95,40,70,60,80,45,90,55,75,30,85,65,50,40,70];
+    heights.forEach((h, i) => {
+      const bar = document.createElement('div');
+      bar.className = 'wbar' + (i < 12 ? ' played' : '');
+      bar.style.height = h + '%';
+      wf.appendChild(bar);
+    });
+  }
+
+  function seekTrack(e) {
+    const bar = e.currentTarget;
+    const pct = e.offsetX / bar.offsetWidth;
+    if (window._currentAudio) {
+      window._currentAudio.currentTime = pct * window._currentAudio.duration;
+    }
+    document.getElementById('track-fill').style.width = (pct * 100) + '%';
+  }
+
+  function togglePlay() {
+    if (window._currentAudio) {
+      window._currentAudio.paused ? window._currentAudio.play() : window._currentAudio.pause();
+    }
+  }
+
+  function downloadAudio() {
+    if (window._currentAudioUrl) {
+      const a = document.createElement('a');
+      a.href = window._currentAudioUrl;
+      a.download = 'daveailab-audio.mp3';
+      a.click();
+    }
+  }
+
+  function copyText() {
+    const t = document.getElementById('tts-text').value;
+    navigator.clipboard.writeText(t).then(() => alert('Text copied!')).catch(() => {});
+  }
+
+  function regenerate() { generateSpeech(); }
+
+  function formatTime(s) {
+    if (!s || isNaN(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return m + ':' + String(sec).padStart(2, '0');
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

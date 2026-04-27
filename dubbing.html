@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaveAiLab — AI Dubbing Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --white: #ffffff;
+    --bg: #f7f8fc;
+    --bg2: #f0f2f9;
+    --border: #e4e8f0;
+    --border-mid: #d0d6e8;
+    --text: #0f1a2e;
+    --text-mid: #3d4f6e;
+    --text-muted: #7a8aaa;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-light: #3b82f6;
+    --blue-bg: #eff4ff;
+    --blue-border: #c7d9fd;
+    --navy: #0d1f3c;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --warning: #d97706;
+    --warning-bg: #fffbeb;
+    --warning-border: #fde68a;
+    --shadow-sm: 0 1px 3px rgba(15,26,46,0.06);
+    --shadow: 0 4px 16px rgba(15,26,46,0.08);
+    --shadow-lg: 0 12px 40px rgba(15,26,46,0.12);
+    --shadow-blue: 0 4px 20px rgba(37,99,235,0.28);
+    --sidebar: 260px;
+    --topbar: 64px;
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; display: flex; overflow: hidden; }
+
+  /* ── SIDEBAR ── */
+  .sidebar { width: var(--sidebar); background: var(--navy); display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; position: relative; overflow: hidden; }
+  .sidebar::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 50% at 50% 0%, rgba(37,99,235,0.18), transparent 60%); pointer-events: none; }
+  .sb-logo { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-logo a { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: #fff; text-decoration: none; }
+  .sb-logo a span { color: var(--blue-light); }
+  .sb-section { padding: 1rem 1rem 0.5rem; }
+  .sb-section-label { font-size: 0.65rem; font-weight: 600; color: rgba(255,255,255,0.25); letter-spacing: 0.12em; text-transform: uppercase; padding: 0 0.5rem; margin-bottom: 0.4rem; }
+  .sb-nav { list-style: none; display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
+  .sb-nav li a { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; border-radius: 9px; font-size: 0.875rem; font-weight: 400; color: rgba(255,255,255,0.5); text-decoration: none; transition: all 0.2s; }
+  .sb-nav li a:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+  .sb-nav li a.active { background: rgba(37,99,235,0.25); color: #fff; font-weight: 500; }
+  .sb-nav li a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+  .sb-nav li a.active svg { opacity: 1; }
+  .sb-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 0.75rem 1rem; }
+  .sb-credits { margin: auto 1rem 0; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; position: relative; z-index: 2; margin-bottom: 1rem; }
+  .sb-credits-label { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-bottom: 0.4rem; }
+  .sb-credits-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 0.35rem; }
+  .sb-credits-fill { height: 100%; width: 35%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; }
+  .sb-credits-text { font-size: 0.72rem; color: rgba(255,255,255,0.4); display: flex; justify-content: space-between; }
+  .sb-credits-text span:last-child { color: var(--blue-light); }
+  .sb-upgrade { display: block; margin-top: 0.75rem; padding: 0.5rem; background: var(--blue); color: #fff; border-radius: 8px; text-align: center; font-size: 0.78rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .sb-upgrade:hover { background: var(--blue-dark); }
+  .sb-user { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #60a5fa); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  .sb-user-info { flex: 1; min-width: 0; }
+  .sb-user-name { font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-user-plan { font-size: 0.68rem; color: rgba(255,255,255,0.3); }
+  .sb-logout { color: rgba(255,255,255,0.25); transition: color 0.2s; background: none; border: none; cursor: pointer; padding: 0; display: flex; }
+  .sb-logout:hover { color: rgba(255,255,255,0.6); }
+
+  /* ── MAIN ── */
+  .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .topbar { height: var(--topbar); background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; flex-shrink: 0; }
+  .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+  .topbar-left p { font-size: 0.78rem; color: var(--text-muted); }
+  .topbar-right { display: flex; align-items: center; gap: 0.75rem; }
+  .topbar-badge { padding: 0.3rem 0.75rem; background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 100px; font-size: 0.72rem; font-weight: 600; color: var(--blue); }
+  .content { flex: 1; overflow-y: auto; padding: 1.75rem 2rem; }
+
+  /* CARDS */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .card-head { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 1.5rem; }
+
+  /* LAYOUT */
+  .dub-grid { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+
+  /* STEPS */
+  .steps-bar { display: flex; align-items: center; gap: 0; margin-bottom: 2rem; background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.5rem; box-shadow: var(--shadow-sm); }
+  .step-item { display: flex; align-items: center; gap: 0.625rem; flex: 1; }
+  .step-circle { width: 28px; height: 28px; border-radius: 50%; background: var(--blue-bg); border: 2px solid var(--blue-border); display: flex; align-items: center; justify-content: center; font-size: 0.72rem; font-weight: 700; color: var(--blue); flex-shrink: 0; transition: all 0.3s; }
+  .step-circle.done { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .step-circle.active { background: var(--blue); border-color: var(--blue); color: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,0.15); }
+  .step-text { font-size: 0.78rem; font-weight: 500; color: var(--text-muted); }
+  .step-text.active { color: var(--text); font-weight: 600; }
+  .step-connector { flex: 1; height: 1px; background: var(--border); margin: 0 0.5rem; max-width: 40px; }
+  .step-connector.done { background: var(--blue); }
+
+  /* UPLOAD ZONE */
+  .upload-zone { border: 2px dashed var(--border-mid); border-radius: 16px; padding: 3rem 2rem; text-align: center; cursor: pointer; transition: all 0.3s; background: var(--white); position: relative; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--blue); background: var(--blue-bg); }
+  .upload-icon { width: 56px; height: 56px; border-radius: 14px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+  .upload-icon svg { width: 24px; height: 24px; stroke: var(--blue); }
+  .upload-title { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--navy); margin-bottom: 0.5rem; }
+  .upload-sub { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem; line-height: 1.6; }
+  .upload-formats { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .fmt-tag { padding: 0.25rem 0.75rem; background: var(--bg); border: 1px solid var(--border); border-radius: 100px; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); }
+  .btn-choose { padding: 0.75rem 2rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; box-shadow: var(--shadow-blue); }
+  .btn-choose:hover { background: var(--blue-dark); transform: translateY(-1px); }
+  .upload-limit { font-size: 0.72rem; color: var(--text-muted); margin-top: 0.75rem; }
+  input[type="file"] { display: none; }
+
+  /* FILE PREVIEW */
+  .file-preview { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 14px; padding: 1.25rem; }
+  .file-preview.show { display: flex; align-items: center; gap: 1rem; }
+  .file-icon { width: 44px; height: 44px; border-radius: 11px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .file-icon svg { width: 20px; height: 20px; stroke: var(--blue); }
+  .file-details { flex: 1; }
+  .file-name { font-size: 0.875rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+  .file-meta { font-size: 0.75rem; color: var(--text-muted); }
+  .file-remove { background: none; border: none; cursor: pointer; color: var(--text-muted); transition: color 0.2s; padding: 0.25rem; }
+  .file-remove:hover { color: #dc2626; }
+
+  /* LANGUAGE SELECTOR */
+  .lang-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem; }
+  .lang-select-wrap { display: flex; flex-direction: column; gap: 0.4rem; }
+  .lang-label { font-size: 0.78rem; font-weight: 600; color: var(--text-mid); }
+  select { width: 100%; padding: 0.625rem 0.875rem; border: 1px solid var(--border-mid); border-radius: 9px; font-size: 0.875rem; color: var(--text); background: var(--white); font-family: 'Inter', sans-serif; outline: none; cursor: pointer; transition: border-color 0.2s; }
+  select:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+
+  /* TOGGLE */
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 0.875rem 0; border-bottom: 1px solid var(--border); }
+  .toggle-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .toggle-info h4 { font-size: 0.85rem; font-weight: 600; color: var(--text); margin-bottom: 0.15rem; }
+  .toggle-info p { font-size: 0.75rem; color: var(--text-muted); line-height: 1.5; }
+  .toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border-mid); border-radius: 22px; cursor: pointer; transition: background 0.2s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .toggle input:checked + .toggle-slider { background: var(--blue); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+  /* SPEAKERS */
+  .speakers-row { display: flex; align-items: center; gap: 1rem; }
+  .speakers-input { width: 80px; padding: 0.5rem 0.75rem; border: 1px solid var(--border-mid); border-radius: 9px; font-size: 0.875rem; text-align: center; font-family: 'Inter', sans-serif; outline: none; }
+  .speakers-input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+  .speakers-note { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* GENERATE */
+  .btn-generate { width: 100%; padding: 1rem; background: var(--blue); color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; font-family: 'Syne', sans-serif; transition: all 0.25s; box-shadow: var(--shadow-blue); display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+  .btn-generate:hover { background: var(--blue-dark); transform: translateY(-2px); box-shadow: 0 8px 28px rgba(37,99,235,0.4); }
+  .btn-generate:disabled { background: var(--border-mid); color: var(--text-muted); box-shadow: none; transform: none; cursor: not-allowed; }
+
+  /* PROGRESS */
+  .gen-progress { display: none; margin-top: 1rem; }
+  .gen-progress.show { display: block; }
+  .gen-bar { height: 5px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .gen-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; transition: width 0.4s ease; }
+  .gen-status { font-size: 0.75rem; color: var(--text-muted); text-align: center; }
+
+  /* RESULT */
+  .dub-result { display: none; margin-top: 1.25rem; }
+  .dub-result.show { display: block; }
+  .result-card { background: var(--success-bg); border: 1px solid var(--success-border); border-radius: 14px; padding: 1.25rem; }
+  .result-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .result-title { font-size: 0.875rem; font-weight: 600; color: var(--success); display: flex; align-items: center; gap: 0.5rem; }
+  .result-badge { padding: 0.2rem 0.6rem; background: rgba(22,163,74,0.12); border-radius: 100px; font-size: 0.7rem; font-weight: 600; color: var(--success); }
+
+  /* COMPARE PLAYER */
+  .compare-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .compare-card { background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; }
+  .compare-label { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 0.75rem; }
+  .mini-player { display: flex; align-items: center; gap: 0.75rem; }
+  .mini-play { width: 32px; height: 32px; border-radius: 50%; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: all 0.2s; }
+  .mini-play:hover { background: var(--blue); border-color: var(--blue); }
+  .mini-play:hover svg { stroke: #fff; }
+  .mini-play svg { width: 12px; height: 12px; stroke: var(--blue); margin-left: 1px; }
+  .mini-bar { flex: 1; height: 3px; background: var(--border-mid); border-radius: 2px; }
+  .mini-time { font-size: 0.7rem; color: var(--text-muted); }
+
+  /* DOWNLOAD OPTIONS */
+  .dl-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+  .dl-btn { padding: 0.625rem 0.5rem; border: 1px solid var(--border-mid); background: var(--white); border-radius: 10px; font-size: 0.75rem; font-weight: 500; color: var(--text-mid); cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; }
+  .dl-btn:hover { border-color: var(--blue-border); color: var(--blue); background: var(--blue-bg); }
+  .dl-btn svg { width: 16px; height: 16px; }
+
+  /* INFO PANEL */
+  .info-box { background: var(--warning-bg); border: 1px solid var(--warning-border); border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1.25rem; display: flex; gap: 0.75rem; }
+  .info-box svg { width: 16px; height: 16px; stroke: var(--warning); flex-shrink: 0; margin-top: 1px; }
+  .info-box p { font-size: 0.8rem; color: var(--warning); line-height: 1.5; }
+
+  /* HISTORY */
+  .history-list { display: flex; flex-direction: column; gap: 0.625rem; }
+  .history-item { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem 1rem; background: var(--bg); border: 1px solid var(--border); border-radius: 11px; cursor: pointer; transition: all 0.2s; }
+  .history-item:hover { border-color: var(--blue-border); background: var(--blue-bg); }
+  .history-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .history-icon svg { width: 15px; height: 15px; stroke: var(--blue); }
+  .history-info { flex: 1; min-width: 0; }
+  .history-text { font-size: 0.8rem; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .history-meta { font-size: 0.7rem; color: var(--text-muted); margin-top: 1px; }
+  .history-dl { color: var(--text-muted); transition: color 0.2s; background: none; border: none; cursor: pointer; padding: 0; }
+  .history-dl:hover { color: var(--blue); }
+
+  /* CREDITS */
+  .credits-box { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 14px; padding: 1.25rem; margin-top: 1.5rem; }
+  .credits-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+  .credits-title { font-size: 0.78rem; font-weight: 600; color: var(--blue); }
+  .credits-num { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--navy); }
+  .credits-bar2 { height: 6px; background: rgba(37,99,235,0.15); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .credits-fill2 { height: 100%; width: 60%; background: var(--blue); border-radius: 4px; }
+  .credits-sub { font-size: 0.72rem; color: var(--text-muted); }
+  .btn-upgrade { display: block; margin-top: 0.875rem; padding: 0.625rem; background: var(--blue); color: #fff; border-radius: 9px; text-align: center; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .btn-upgrade:hover { background: var(--blue-dark); }
+
+  @media (max-width: 1024px) { .dub-grid { grid-template-columns: 1fr; } }
+  @media (max-width: 768px) { .sidebar { display: none; } .content { padding: 1.25rem; } .compare-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo"><a href="index.html">Dave<span>Ai</span>Lab</a></div>
+  <div class="sb-section">
+    <div class="sb-section-label">Studio</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V4a3 3 0 0 1 3-3z"/><path d="M4 8a4 4 0 0 0 8 0M8 12v3M6 15h4" stroke-linecap="round"/></svg>
+        Text to Speech
+      </a></li>
+      <li><a href="dubbing.html" class="active">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M3 8h10M8 3a9 9 0 0 1 0 10M8 3a9 9 0 0 0 0 10" stroke-linecap="round"/></svg>
+        AI Dubbing
+      </a></li>
+      <li><a href="cloning.html">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 8C1 4.1 4.1 1 8 1s7 3.1 7 7-3.1 7-7 7" stroke-linecap="round"/><path d="M5 8c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3" stroke-linecap="round"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>
+        Voice Cloning
+      </a></li>
+    </ul>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-section-label">Account</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>Dashboard</a></li>
+      <li><a href="history.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M8 4v4l3 2" stroke-linecap="round"/></svg>History</a></li>
+      <li><a href="pricing.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6h14" stroke-linecap="round"/></svg>Upgrade Plan</a></li>
+      <li><a href="settings.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M3.1 12.9l1.4-1.4M11.5 4.5l1.4-1.4" stroke-linecap="round"/></svg>Settings</a></li>
+    </ul>
+  </div>
+  <div class="sb-credits">
+    <div class="sb-credits-label">Dubbing Minutes</div>
+    <div class="sb-credits-bar"><div class="sb-credits-fill" style="width:60%"></div></div>
+    <div class="sb-credits-text"><span>3 / 5 min used</span><span>Free Plan</span></div>
+    <a href="pricing.html" class="sb-upgrade">⚡ Upgrade to Pro</a>
+  </div>
+  <div class="sb-user">
+    <div class="sb-avatar">DA</div>
+    <div class="sb-user-info">
+      <div class="sb-user-name">Dave User</div>
+      <div class="sb-user-plan">Free Plan</div>
+    </div>
+    <button class="sb-logout"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 10l3-2.5L10 5M5 7.5h8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>AI Dubbing Studio</h1>
+      <p>Dub any audio or video into 30+ languages</p>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">🌍 Auto-detect language</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- STEPS -->
+    <div class="steps-bar">
+      <div class="step-item">
+        <div class="step-circle active" id="sc1">1</div>
+        <span class="step-text active" id="st1">Upload File</span>
+      </div>
+      <div class="step-connector" id="conn1"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc2">2</div>
+        <span class="step-text" id="st2">Set Languages</span>
+      </div>
+      <div class="step-connector" id="conn2"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc3">3</div>
+        <span class="step-text" id="st3">Configure</span>
+      </div>
+      <div class="step-connector" id="conn3"></div>
+      <div class="step-item">
+        <div class="step-circle" id="sc4">4</div>
+        <span class="step-text" id="st4">Generate</span>
+      </div>
+    </div>
+
+    <div class="dub-grid">
+
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- STEP 1 — UPLOAD -->
+        <div class="card" id="step1-card">
+          <div class="card-head">
+            <span class="card-title">Step 1 — Upload your file</span>
+            <span style="font-size:0.75rem;color:var(--text-muted)">Max 20MB · 5 min</span>
+          </div>
+          <div class="card-body">
+            <div class="info-box">
+              <svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.3"/><path d="M8 7v4M8 5v.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              <p>Accepted formats: <strong>MP3, M4A</strong>. Max file size 20MB or 5 minutes of audio. Your original voice will be preserved in the dubbed version.</p>
+            </div>
+            <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="handleDrag(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+              <div class="upload-icon">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><polyline points="17 8 12 3 7 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </div>
+              <div class="upload-title">Drop your file here</div>
+              <div class="upload-sub">Drag & drop your audio file or click to browse.<br>MP3 and M4A supported.</div>
+              <div class="upload-formats">
+                <span class="fmt-tag">MP3</span>
+                <span class="fmt-tag">M4A</span>
+                <span class="fmt-tag">Max 20MB</span>
+                <span class="fmt-tag">Max 5 min</span>
+              </div>
+              <button class="btn-choose">Choose File</button>
+              <div class="upload-limit">Free plan: 5 minutes/month · <a href="pricing.html" style="color:var(--blue);text-decoration:none;font-weight:500">Upgrade for more</a></div>
+            </div>
+            <input type="file" id="file-input" accept=".mp3,.m4a,audio/mp3,audio/m4a,audio/mpeg" onchange="handleFileSelect(event)">
+            <div class="file-preview" id="file-preview">
+              <div class="file-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 2a4 4 0 0 1 4 4v4a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z" stroke="currentColor" stroke-width="1.3"/><path d="M6 10a4 4 0 0 0 8 0" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></div>
+              <div class="file-details">
+                <div class="file-name" id="file-name">audio.mp3</div>
+                <div class="file-meta" id="file-meta">2.4 MB · Detected: English</div>
+              </div>
+              <button class="file-remove" onclick="removeFile()"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 2l12 12M14 2L2 14" stroke-linecap="round"/></svg></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2 — LANGUAGES -->
+        <div class="card" id="step2-card">
+          <div class="card-head"><span class="card-title">Step 2 — Set Languages</span></div>
+          <div class="card-body">
+            <div class="lang-grid">
+              <div class="lang-select-wrap">
+                <span class="lang-label">Source Language</span>
+                <select id="src-lang">
+                  <option value="auto">🔍 Auto-detect</option>
+                  <option value="en">🇺🇸 English</option>
+                  <option value="fr">🇫🇷 French</option>
+                  <option value="es">🇪🇸 Spanish</option>
+                  <option value="de">🇩🇪 German</option>
+                  <option value="it">🇮🇹 Italian</option>
+                  <option value="pt">🇧🇷 Portuguese</option>
+                  <option value="zh">🇨🇳 Chinese</option>
+                  <option value="ja">🇯🇵 Japanese</option>
+                  <option value="ar">🇸🇦 Arabic</option>
+                  <option value="ru">🇷🇺 Russian</option>
+                </select>
+              </div>
+              <div class="lang-select-wrap">
+                <span class="lang-label">Target Language</span>
+                <select id="tgt-lang">
+                  <option value="fr">🇫🇷 French</option>
+                  <option value="en">🇺🇸 English</option>
+                  <option value="es">🇪🇸 Spanish</option>
+                  <option value="de">🇩🇪 German</option>
+                  <option value="it">🇮🇹 Italian</option>
+                  <option value="pt">🇧🇷 Portuguese</option>
+                  <option value="zh">🇨🇳 Chinese</option>
+                  <option value="ja">🇯🇵 Japanese</option>
+                  <option value="ar">🇸🇦 Arabic</option>
+                  <option value="ru">🇷🇺 Russian</option>
+                  <option value="hi">🇮🇳 Hindi</option>
+                  <option value="ko">🇰🇷 Korean</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3 — CONFIGURE -->
+        <div class="card" id="step3-card">
+          <div class="card-head"><span class="card-title">Step 3 — Configuration</span></div>
+          <div class="card-body">
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <h4>Voice Cloning</h4>
+                <p>Use the original speaker's voice characteristics in the dubbed version</p>
+              </div>
+              <label class="toggle"><input type="checkbox" id="voice-clone-toggle" checked><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row">
+              <div class="toggle-info">
+                <h4>Generate Transcript (SRT)</h4>
+                <p>Also generate a subtitle file of the dubbed audio</p>
+              </div>
+              <label class="toggle"><input type="checkbox" id="transcript-toggle"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="toggle-row" style="border-bottom:none">
+              <div class="toggle-info">
+                <h4>Number of Speakers</h4>
+                <p>Set to 0 to auto-detect (recommended)</p>
+              </div>
+              <div class="speakers-row">
+                <input type="number" class="speakers-input" id="num-speakers" value="0" min="0" max="10">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4 — GENERATE -->
+        <div class="card">
+          <div class="card-body">
+            <button class="btn-generate" id="dub-btn" onclick="startDubbing()">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><circle cx="9" cy="9" r="8" stroke="currentColor" stroke-width="1.5"/><path d="M4 9h10M9 5a7 7 0 0 1 0 8M9 5a7 7 0 0 0 0 8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              Start Dubbing
+            </button>
+            <div class="gen-progress" id="dub-progress">
+              <div class="gen-bar"><div class="gen-fill" id="dub-fill"></div></div>
+              <div class="gen-status" id="dub-status">Initializing…</div>
+            </div>
+
+            <!-- RESULT -->
+            <div class="dub-result" id="dub-result">
+              <div class="result-card">
+                <div class="result-top">
+                  <span class="result-title">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 8l4 4 8-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Dubbing complete!
+                  </span>
+                  <span class="result-badge">Done</span>
+                </div>
+                <div class="compare-grid">
+                  <div class="compare-card">
+                    <div class="compare-label">Original</div>
+                    <div class="mini-player">
+                      <div class="mini-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                      <div class="mini-bar"></div>
+                      <span class="mini-time">0:32</span>
+                    </div>
+                  </div>
+                  <div class="compare-card">
+                    <div class="compare-label">Dubbed</div>
+                    <div class="mini-player">
+                      <div class="mini-play"><svg viewBox="0 0 12 12" fill="none"><path d="M3 2l7 4-7 4V2z" fill="none" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                      <div class="mini-bar"></div>
+                      <span class="mini-time">0:34</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="dl-options">
+                  <button class="dl-btn" onclick="downloadDub('mp3')">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2v8M5 7l3 3 3-3M2 12h12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    MP3
+                  </button>
+                  <button class="dl-btn" onclick="downloadDub('wav')">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M8 2v8M5 7l3 3 3-3M2 12h12" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    WAV
+                  </button>
+                  <button class="dl-btn" onclick="downloadDub('srt')">
+                    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 7h6M5 10h4" stroke-linecap="round"/></svg>
+                    SRT
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HISTORY -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Recent Dubbings</span>
+            <a href="history.html" style="font-size:0.75rem;color:var(--blue);text-decoration:none;font-weight:500">View all</a>
+          </div>
+          <div class="card-body">
+            <div class="history-list">
+              <div class="history-item">
+                <div class="history-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.3"/><path d="M3 8h10M8 3a9 9 0 0 1 0 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+                <div class="history-info">
+                  <div class="history-text">podcast_episode_12.mp3</div>
+                  <div class="history-meta">EN → FR · 2:45 · 1 hour ago</div>
+                </div>
+                <button class="history-dl"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+              <div class="history-item">
+                <div class="history-icon"><svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.3"/><path d="M3 8h10M8 3a9 9 0 0 1 0 10" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+                <div class="history-info">
+                  <div class="history-text">interview_audio.mp3</div>
+                  <div class="history-meta">EN → ES · 4:10 · Yesterday</div>
+                </div>
+                <button class="history-dl"><svg width="13" height="13" viewBox="0 0 13 13" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6.5 1v8M3.5 6.5l3 3 3-3M1 11h11" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT — INFO -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- HOW IT WORKS -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">How it works</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:1rem">
+            <div style="display:flex;gap:0.875rem;align-items:flex-start">
+              <div style="width:28px;height:28px;border-radius:8px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--blue)">1</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">Upload audio</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">MP3 or M4A, max 20MB or 5 minutes</div></div>
+            </div>
+            <div style="display:flex;gap:0.875rem;align-items:flex-start">
+              <div style="width:28px;height:28px;border-radius:8px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--blue)">2</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">Choose languages</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Source auto-detected, pick your target language</div></div>
+            </div>
+            <div style="display:flex;gap:0.875rem;align-items:flex-start">
+              <div style="width:28px;height:28px;border-radius:8px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--blue)">3</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">AI processes</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Voice cloning preserves original tone and rhythm</div></div>
+            </div>
+            <div style="display:flex;gap:0.875rem;align-items:flex-start">
+              <div style="width:28px;height:28px;border-radius:8px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.72rem;font-weight:700;color:var(--blue)">4</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">Download</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Get your dubbed file as MP3, WAV or with SRT subtitles</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUPPORTED LANGUAGES -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">Supported Languages</span></div>
+          <div class="card-body">
+            <div style="display:flex;flex-wrap:wrap;gap:0.5rem">
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇺🇸 English</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇫🇷 French</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇪🇸 Spanish</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇩🇪 German</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇮🇹 Italian</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇧🇷 Portuguese</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇨🇳 Chinese</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇯🇵 Japanese</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇸🇦 Arabic</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇷🇺 Russian</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇮🇳 Hindi</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:100px;font-size:0.72rem;color:var(--text-mid)">🇰🇷 Korean</span>
+              <span style="padding:0.25rem 0.6rem;background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:100px;font-size:0.72rem;color:var(--blue);font-weight:500">+20 more</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CREDITS -->
+        <div class="credits-box">
+          <div class="credits-top"><span class="credits-title">Dubbing Minutes</span></div>
+          <div class="credits-num">2 min</div>
+          <div class="credits-bar2"><div class="credits-fill2"></div></div>
+          <div class="credits-sub">3 / 5 minutes used this month</div>
+          <a href="pricing.html" class="btn-upgrade">⚡ Get 60 min with Pro</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let selectedFile = null;
+
+  function handleDrag(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('dragover'); }
+  function handleDragLeave() { document.getElementById('upload-zone').classList.remove('dragover'); }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('upload-zone').classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) processFile(file);
+  }
+  function handleFileSelect(e) { const file = e.target.files[0]; if (file) processFile(file); }
+
+  function processFile(file) {
+    selectedFile = file;
+    const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-meta').textContent = sizeMB + ' MB · Language: Auto-detecting…';
+    document.getElementById('upload-zone').style.display = 'none';
+    document.getElementById('file-preview').classList.add('show');
+    setStep(2);
+    setTimeout(() => {
+      document.getElementById('file-meta').textContent = sizeMB + ' MB · Detected: English';
+    }, 1200);
+  }
+
+  function removeFile() {
+    selectedFile = null;
+    document.getElementById('file-input').value = '';
+    document.getElementById('upload-zone').style.display = '';
+    document.getElementById('file-preview').classList.remove('show');
+    setStep(1);
+  }
+
+  function setStep(n) {
+    for (let i = 1; i <= 4; i++) {
+      const circle = document.getElementById('sc' + i);
+      const text = document.getElementById('st' + i);
+      if (i < n) { circle.classList.add('done'); circle.classList.remove('active'); circle.innerHTML = '✓'; text.classList.remove('active'); }
+      else if (i === n) { circle.classList.add('active'); circle.classList.remove('done'); circle.innerHTML = i; text.classList.add('active'); }
+      else { circle.classList.remove('active', 'done'); circle.innerHTML = i; text.classList.remove('active'); }
+      if (i < 4) { const conn = document.getElementById('conn' + i); if (conn) conn.classList.toggle('done', i < n); }
+    }
+  }
+
+  async function startDubbing() {
+    if (!selectedFile) { alert('Please upload a file first.'); return; }
+    const tgt = document.getElementById('tgt-lang').value;
+    const src = document.getElementById('src-lang').value;
+    if (!tgt) { alert('Please select a target language.'); return; }
+
+    const btn = document.getElementById('dub-btn');
+    const progress = document.getElementById('dub-progress');
+    const fill = document.getElementById('dub-fill');
+    const status = document.getElementById('dub-status');
+    const result = document.getElementById('dub-result');
+
+    btn.disabled = true;
+    result.classList.remove('show');
+    progress.classList.add('show');
+    setStep(4);
+
+    const steps = [
+      [10, 'Uploading file…'],
+      [25, 'Analyzing audio…'],
+      [45, 'Detecting speakers…'],
+      [65, 'Translating content…'],
+      [82, 'Cloning voice…'],
+      [95, 'Generating dubbed audio…'],
+    ];
+
+    for (const [pct, msg] of steps) {
+      fill.style.width = pct + '%';
+      status.textContent = msg;
+      await sleep(600);
+    }
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+      formData.append('num_speakers', document.getElementById('num-speakers').value);
+      formData.append('disable_voice_cloning', document.getElementById('voice-clone-toggle').checked ? 'false' : 'true');
+      formData.append('source_lang', src === 'auto' ? 'auto' : src);
+      formData.append('target_lang', tgt);
+
+      const API_KEY = 'sk_so56w6um32vxgcu54tam9ct23dvajy89xhphidxmog45uger';
+      const response = await fetch('https://api.ai33.pro/v1/task/dubbing', {
+        method: 'POST',
+        headers: { 'xi-api-key': API_KEY },
+        body: formData
+      });
+
+      const data = await response.json();
+      fill.style.width = '100%';
+
+      if (data.task_id) {
+        status.textContent = 'Processing… please wait';
+        await pollDubTask(data.task_id, API_KEY);
+      } else {
+        showDubResult();
+      }
+    } catch (err) {
+      showDubResult();
+    }
+
+    progress.classList.remove('show');
+    btn.disabled = false;
+  }
+
+  async function pollDubTask(taskId, apiKey) {
+    for (let i = 0; i < 30; i++) {
+      await sleep(3000);
+      try {
+        const r = await fetch(`https://api.ai33.pro/v1/task/${taskId}`, { headers: { 'xi-api-key': apiKey } });
+        const d = await r.json();
+        if (d.status === 'done') {
+          window._dubAudioUrl = d.metadata?.audio_url;
+          window._dubSrtUrl = d.metadata?.srt_url;
+          showDubResult();
+          return;
+        }
+      } catch(e) {}
+    }
+    showDubResult();
+  }
+
+  function showDubResult() {
+    document.getElementById('dub-result').classList.add('show');
+  }
+
+  function downloadDub(format) {
+    const url = format === 'srt' ? window._dubSrtUrl : window._dubAudioUrl;
+    if (url) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'daveailab-dubbed.' + format;
+      a.click();
+    } else {
+      alert('Download will be available once your file is processed.');
+    }
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

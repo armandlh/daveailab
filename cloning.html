@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DaveAiLab — Voice Cloning</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --white: #ffffff;
+    --bg: #f7f8fc;
+    --border: #e4e8f0;
+    --border-mid: #d0d6e8;
+    --text: #0f1a2e;
+    --text-mid: #3d4f6e;
+    --text-muted: #7a8aaa;
+    --blue: #2563eb;
+    --blue-dark: #1d4ed8;
+    --blue-light: #3b82f6;
+    --blue-bg: #eff4ff;
+    --blue-border: #c7d9fd;
+    --navy: #0d1f3c;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --success-border: #bbf7d0;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-border: #ddd6fe;
+    --shadow-sm: 0 1px 3px rgba(15,26,46,0.06);
+    --shadow: 0 4px 16px rgba(15,26,46,0.08);
+    --shadow-lg: 0 12px 40px rgba(15,26,46,0.12);
+    --shadow-blue: 0 4px 20px rgba(37,99,235,0.28);
+  }
+  html, body { height: 100%; }
+  body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; font-size: 15px; display: flex; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: 260px; background: var(--navy); display: flex; flex-direction: column; height: 100vh; flex-shrink: 0; position: relative; overflow: hidden; }
+  .sidebar::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 50% at 50% 0%, rgba(37,99,235,0.18), transparent 60%); pointer-events: none; }
+  .sb-logo { padding: 1.25rem 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-logo a { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: #fff; text-decoration: none; }
+  .sb-logo a span { color: var(--blue-light); }
+  .sb-section { padding: 1rem 1rem 0.5rem; }
+  .sb-section-label { font-size: 0.65rem; font-weight: 600; color: rgba(255,255,255,0.25); letter-spacing: 0.12em; text-transform: uppercase; padding: 0 0.5rem; margin-bottom: 0.4rem; }
+  .sb-nav { list-style: none; display: flex; flex-direction: column; gap: 2px; position: relative; z-index: 2; }
+  .sb-nav li a { display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; border-radius: 9px; font-size: 0.875rem; font-weight: 400; color: rgba(255,255,255,0.5); text-decoration: none; transition: all 0.2s; }
+  .sb-nav li a:hover { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.85); }
+  .sb-nav li a.active { background: rgba(37,99,235,0.25); color: #fff; font-weight: 500; }
+  .sb-nav li a svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.7; }
+  .sb-nav li a.active svg { opacity: 1; }
+  .sb-divider { height: 1px; background: rgba(255,255,255,0.07); margin: 0.75rem 1rem; }
+  .sb-credits { margin: auto 1rem 0; padding: 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; position: relative; z-index: 2; margin-bottom: 1rem; }
+  .sb-credits-label { font-size: 0.72rem; color: rgba(255,255,255,0.35); margin-bottom: 0.4rem; }
+  .sb-credits-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 4px; overflow: hidden; margin-bottom: 0.35rem; }
+  .sb-credits-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; }
+  .sb-credits-text { font-size: 0.72rem; color: rgba(255,255,255,0.4); display: flex; justify-content: space-between; }
+  .sb-credits-text span:last-child { color: #f87171; }
+  .sb-upgrade { display: block; margin-top: 0.75rem; padding: 0.5rem; background: var(--blue); color: #fff; border-radius: 8px; text-align: center; font-size: 0.78rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .sb-upgrade:hover { background: var(--blue-dark); }
+  .sb-user { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1.25rem; border-top: 1px solid rgba(255,255,255,0.07); position: relative; z-index: 2; }
+  .sb-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--blue), #60a5fa); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; color: #fff; }
+  .sb-user-info { flex: 1; min-width: 0; }
+  .sb-user-name { font-size: 0.8rem; font-weight: 600; color: rgba(255,255,255,0.85); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sb-user-plan { font-size: 0.68rem; color: rgba(255,255,255,0.3); }
+  .sb-logout { color: rgba(255,255,255,0.25); background: none; border: none; cursor: pointer; padding: 0; display: flex; transition: color 0.2s; }
+  .sb-logout:hover { color: rgba(255,255,255,0.6); }
+
+  /* MAIN */
+  .main { flex: 1; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  .topbar { height: 64px; background: var(--white); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 2rem; flex-shrink: 0; }
+  .topbar-left h1 { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--navy); }
+  .topbar-left p { font-size: 0.78rem; color: var(--text-muted); }
+  .topbar-badge { padding: 0.3rem 0.75rem; background: var(--purple-bg); border: 1px solid var(--purple-border); border-radius: 100px; font-size: 0.72rem; font-weight: 600; color: var(--purple); }
+  .content { flex: 1; overflow-y: auto; padding: 1.75rem 2rem; }
+
+  /* CARDS */
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); overflow: hidden; }
+  .card-head { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .card-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--navy); }
+  .card-body { padding: 1.5rem; }
+
+  /* LAYOUT */
+  .clone-grid { display: grid; grid-template-columns: 1fr 320px; gap: 1.5rem; align-items: start; }
+
+  /* VOICE LIBRARY */
+  .voice-library { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+  .cloned-voice-card { background: var(--white); border: 1.5px solid var(--border); border-radius: 14px; padding: 1.25rem; transition: all 0.2s; position: relative; cursor: pointer; }
+  .cloned-voice-card:hover { border-color: var(--blue-border); box-shadow: var(--shadow); }
+  .cloned-voice-card.active { border-color: var(--blue); background: var(--blue-bg); }
+  .cv-top { display: flex; align-items: center; gap: 0.875rem; margin-bottom: 1rem; }
+  .cv-avatar { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .cv-info { flex: 1; min-width: 0; }
+  .cv-name { font-size: 0.875rem; font-weight: 600; color: var(--text); margin-bottom: 0.15rem; }
+  .cv-meta { font-size: 0.72rem; color: var(--text-muted); }
+  .cv-badge { position: absolute; top: 0.875rem; right: 0.875rem; padding: 0.2rem 0.6rem; border-radius: 100px; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; }
+  .cv-badge.ready { background: var(--success-bg); border: 1px solid var(--success-border); color: var(--success); }
+  .cv-badge.processing { background: #fffbeb; border: 1px solid #fde68a; color: #d97706; }
+  .cv-waveform { display: flex; align-items: center; gap: 2px; height: 28px; margin-bottom: 0.875rem; }
+  .cvbar { border-radius: 2px; background: var(--blue-border); }
+  .cloned-voice-card.active .cvbar { background: var(--blue-light); }
+  .cv-actions { display: flex; gap: 0.5rem; }
+  .cv-btn { flex: 1; padding: 0.45rem; border: 1px solid var(--border-mid); background: var(--white); border-radius: 8px; font-size: 0.72rem; font-weight: 500; color: var(--text-muted); cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 0.3rem; }
+  .cv-btn:hover { border-color: var(--blue-border); color: var(--blue); background: var(--blue-bg); }
+  .cv-btn.danger:hover { border-color: #fca5a5; color: #dc2626; background: #fef2f2; }
+  .cv-btn svg { width: 12px; height: 12px; }
+
+  /* ADD NEW VOICE */
+  .add-voice-card { background: var(--white); border: 1.5px dashed var(--border-mid); border-radius: 14px; padding: 1.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; cursor: pointer; transition: all 0.2s; min-height: 180px; text-align: center; }
+  .add-voice-card:hover { border-color: var(--blue); background: var(--blue-bg); }
+  .add-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; }
+  .add-icon svg { width: 20px; height: 20px; stroke: var(--blue); }
+  .add-title { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+  .add-sub { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* CREATE FORM */
+  .create-form { display: none; }
+  .create-form.show { display: block; }
+
+  /* TABS */
+  .method-tabs { display: flex; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 4px; margin-bottom: 1.5rem; }
+  .mtab { flex: 1; padding: 0.625rem; text-align: center; font-size: 0.825rem; font-weight: 500; color: var(--text-muted); cursor: pointer; border-radius: 7px; transition: all 0.2s; border: none; background: transparent; font-family: 'Inter', sans-serif; }
+  .mtab.active { background: var(--white); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 600; }
+
+  .method-panel { display: none; }
+  .method-panel.active { display: block; }
+
+  /* UPLOAD ZONE */
+  .upload-zone { border: 2px dashed var(--border-mid); border-radius: 14px; padding: 2rem 1.5rem; text-align: center; cursor: pointer; transition: all 0.3s; }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--blue); background: var(--blue-bg); }
+  .uz-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .uz-icon svg { width: 22px; height: 22px; stroke: var(--blue); }
+  .uz-title { font-size: 0.9rem; font-weight: 600; color: var(--navy); margin-bottom: 0.4rem; }
+  .uz-sub { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.5; }
+  .btn-choose { padding: 0.625rem 1.5rem; background: var(--blue); color: #fff; border: none; border-radius: 9px; font-size: 0.825rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; }
+  .btn-choose:hover { background: var(--blue-dark); }
+
+  /* RECORD */
+  .record-area { text-align: center; padding: 1.5rem; }
+  .record-btn { width: 80px; height: 80px; border-radius: 50%; background: var(--blue-bg); border: 2px solid var(--blue-border); display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; cursor: pointer; transition: all 0.2s; }
+  .record-btn:hover { background: #fee2e2; border-color: #fca5a5; }
+  .record-btn.recording { background: #fee2e2; border-color: #f87171; animation: recpulse 1.5s infinite; }
+  @keyframes recpulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.3)} 50%{box-shadow:0 0 0 12px rgba(239,68,68,0)} }
+  .record-icon { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); transition: background 0.2s; }
+  .record-btn.recording .record-icon { background: #ef4444; border-radius: 4px; width: 24px; height: 24px; }
+  .record-timer { font-family: 'Syne', sans-serif; font-size: 2rem; font-weight: 800; color: var(--navy); letter-spacing: -0.02em; margin-bottom: 0.5rem; }
+  .record-hint { font-size: 0.8rem; color: var(--text-muted); }
+
+  /* FILE PREVIEW */
+  .file-preview-strip { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.875rem 1rem; margin-top: 1rem; }
+  .file-preview-strip.show { display: flex; align-items: center; gap: 0.75rem; }
+  .fpicon { width: 36px; height: 36px; border-radius: 9px; background: var(--blue-bg); border: 1px solid var(--blue-border); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .fpicon svg { width: 16px; height: 16px; stroke: var(--blue); }
+  .fpinfo { flex: 1; }
+  .fpname { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+  .fpmeta { font-size: 0.7rem; color: var(--text-muted); }
+  .fpremove { background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; transition: color 0.2s; }
+  .fpremove:hover { color: #dc2626; }
+
+  /* FORM FIELDS */
+  .field { margin-bottom: 1.25rem; }
+  label { display: block; font-size: 0.78rem; font-weight: 600; color: var(--text-mid); margin-bottom: 0.4rem; }
+  input[type="text"] { width: 100%; padding: 0.625rem 0.875rem; border: 1px solid var(--border-mid); border-radius: 9px; font-size: 0.875rem; color: var(--text); background: var(--white); font-family: 'Inter', sans-serif; outline: none; transition: border-color 0.2s; }
+  input[type="text"]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+  input::placeholder { color: var(--text-muted); }
+  textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--border-mid); border-radius: 9px; font-size: 0.875rem; color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.6; resize: vertical; outline: none; transition: border-color 0.2s; min-height: 80px; }
+  textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(37,99,235,0.08); }
+  textarea::placeholder { color: var(--text-muted); }
+
+  /* QUALITY HINTS */
+  .quality-hints { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.75rem; margin-bottom: 1.5rem; }
+  .qhint { background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 0.875rem; text-align: center; }
+  .qhint-icon { font-size: 1.25rem; margin-bottom: 0.4rem; }
+  .qhint-title { font-size: 0.75rem; font-weight: 600; color: var(--text); margin-bottom: 0.2rem; }
+  .qhint-sub { font-size: 0.68rem; color: var(--text-muted); line-height: 1.4; }
+
+  /* GENERATE BTN */
+  .btn-generate { width: 100%; padding: 1rem; background: var(--blue); color: #fff; border: none; border-radius: 12px; font-size: 1rem; font-weight: 700; cursor: pointer; font-family: 'Syne', sans-serif; transition: all 0.25s; box-shadow: var(--shadow-blue); display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+  .btn-generate:hover { background: var(--blue-dark); transform: translateY(-2px); }
+  .btn-generate:disabled { background: var(--border-mid); color: var(--text-muted); box-shadow: none; transform: none; cursor: not-allowed; }
+
+  /* PROGRESS */
+  .gen-progress { display: none; margin-top: 1rem; }
+  .gen-progress.show { display: block; }
+  .gen-bar { height: 5px; background: var(--border); border-radius: 4px; overflow: hidden; margin-bottom: 0.5rem; }
+  .gen-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--blue), var(--blue-light)); border-radius: 4px; transition: width 0.4s ease; }
+  .gen-status { font-size: 0.75rem; color: var(--text-muted); text-align: center; }
+
+  /* SUCCESS */
+  .clone-success { display: none; margin-top: 1.25rem; background: var(--success-bg); border: 1px solid var(--success-border); border-radius: 14px; padding: 1.5rem; text-align: center; }
+  .clone-success.show { display: block; }
+  .success-icon { width: 52px; height: 52px; border-radius: 50%; background: rgba(22,163,74,0.12); border: 2px solid var(--success-border); display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .success-icon svg { width: 22px; height: 22px; stroke: var(--success); }
+  .success-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 700; color: var(--success); margin-bottom: 0.4rem; }
+  .success-sub { font-size: 0.85rem; color: var(--text-mid); margin-bottom: 1.25rem; }
+  .btn-use-voice { padding: 0.75rem 2rem; background: var(--blue); color: #fff; border: none; border-radius: 10px; font-size: 0.875rem; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; transition: all 0.2s; box-shadow: var(--shadow-blue); text-decoration: none; display: inline-block; }
+  .btn-use-voice:hover { background: var(--blue-dark); }
+
+  /* TIPS */
+  .tips-list { display: flex; flex-direction: column; gap: 0.75rem; }
+  .tip-item { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .tip-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--blue); flex-shrink: 0; margin-top: 6px; }
+  .tip-text { font-size: 0.825rem; color: var(--text-mid); line-height: 1.55; }
+  .tip-text strong { color: var(--text); font-weight: 600; }
+
+  /* PLAN LIMIT */
+  .plan-limit { background: var(--purple-bg); border: 1px solid var(--purple-border); border-radius: 14px; padding: 1.25rem; margin-bottom: 1.5rem; }
+  .pl-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.875rem; }
+  .pl-title { font-size: 0.8rem; font-weight: 600; color: var(--purple); }
+  .pl-count { font-family: 'Syne', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--navy); }
+  .pl-bar { height: 5px; background: rgba(124,58,237,0.12); border-radius: 4px; overflow: hidden; margin-bottom: 0.4rem; }
+  .pl-fill { height: 100%; width: 100%; background: var(--purple); border-radius: 4px; }
+  .pl-sub { font-size: 0.72rem; color: var(--text-muted); margin-bottom: 0.875rem; }
+  .btn-upgrade-purple { display: block; padding: 0.625rem; background: var(--purple); color: #fff; border-radius: 9px; text-align: center; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .btn-upgrade-purple:hover { background: #6d28d9; }
+
+  /* CREDITS */
+  .credits-box { background: var(--blue-bg); border: 1px solid var(--blue-border); border-radius: 14px; padding: 1.25rem; }
+  .credits-title { font-size: 0.78rem; font-weight: 600; color: var(--blue); margin-bottom: 0.5rem; }
+  .credits-num { font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 800; color: var(--navy); margin-bottom: 0.5rem; }
+  .credits-bar2 { height: 5px; background: rgba(37,99,235,0.15); border-radius: 4px; overflow: hidden; margin-bottom: 0.4rem; }
+  .credits-fill2 { height: 100%; width: 35%; background: var(--blue); border-radius: 4px; }
+  .credits-sub { font-size: 0.72rem; color: var(--text-muted); }
+  .btn-upgrade { display: block; margin-top: 0.875rem; padding: 0.625rem; background: var(--blue); color: #fff; border-radius: 9px; text-align: center; font-size: 0.8rem; font-weight: 600; text-decoration: none; transition: background 0.2s; }
+  .btn-upgrade:hover { background: var(--blue-dark); }
+
+  @media (max-width: 1024px) { .clone-grid { grid-template-columns: 1fr; } .voice-library { grid-template-columns: 1fr; } }
+  @media (max-width: 768px) { .sidebar { display: none; } .content { padding: 1.25rem; } .quality-hints { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo"><a href="index.html">Dave<span>Ai</span>Lab</a></div>
+  <div class="sb-section">
+    <div class="sb-section-label">Studio</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V4a3 3 0 0 1 3-3z"/><path d="M4 8a4 4 0 0 0 8 0M8 12v3M6 15h4" stroke-linecap="round"/></svg>Text to Speech</a></li>
+      <li><a href="dubbing.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M3 8h10M8 3a9 9 0 0 1 0 10M8 3a9 9 0 0 0 0 10" stroke-linecap="round"/></svg>AI Dubbing</a></li>
+      <li><a href="cloning.html" class="active"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 8C1 4.1 4.1 1 8 1s7 3.1 7 7-3.1 7-7 7" stroke-linecap="round"/><path d="M5 8c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3" stroke-linecap="round"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg>Voice Cloning</a></li>
+    </ul>
+  </div>
+  <div class="sb-divider"></div>
+  <div class="sb-section">
+    <div class="sb-section-label">Account</div>
+    <ul class="sb-nav">
+      <li><a href="studio.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>Dashboard</a></li>
+      <li><a href="history.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="7"/><path d="M8 4v4l3 2" stroke-linecap="round"/></svg>History</a></li>
+      <li><a href="pricing.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1" y="3" width="14" height="10" rx="2"/><path d="M1 6h14" stroke-linecap="round"/></svg>Upgrade Plan</a></li>
+      <li><a href="settings.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3.1 3.1l1.4 1.4M11.5 11.5l1.4 1.4M3.1 12.9l1.4-1.4M11.5 4.5l1.4-1.4" stroke-linecap="round"/></svg>Settings</a></li>
+    </ul>
+  </div>
+  <div class="sb-credits">
+    <div class="sb-credits-label">Voice Clones</div>
+    <div class="sb-credits-bar"><div class="sb-credits-fill"></div></div>
+    <div class="sb-credits-text"><span>1 / 1 used</span><span>Limit reached</span></div>
+    <a href="pricing.html" class="sb-upgrade">⚡ Upgrade for more</a>
+  </div>
+  <div class="sb-user">
+    <div class="sb-avatar">DA</div>
+    <div class="sb-user-info"><div class="sb-user-name">Dave User</div><div class="sb-user-plan">Free Plan</div></div>
+    <button class="sb-logout"><svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M6 2H3a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3M10 10l3-2.5L10 5M5 7.5h8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h1>Voice Cloning Studio</h1>
+      <p>Clone any voice from a short audio sample</p>
+    </div>
+    <div class="topbar-right">
+      <div class="topbar-badge">🧬 Instant Cloning</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="clone-grid">
+
+      <!-- LEFT -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- MY VOICES -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">My Cloned Voices</span>
+            <span style="font-size:0.75rem;color:var(--text-muted)">1 / 1 on Free plan</span>
+          </div>
+          <div class="card-body">
+            <div class="voice-library">
+
+              <!-- EXISTING VOICE -->
+              <div class="cloned-voice-card active" onclick="selectClone(this)">
+                <span class="cv-badge ready">Ready</span>
+                <div class="cv-top">
+                  <div class="cv-avatar" style="background:linear-gradient(135deg,#2563eb,#60a5fa)">MY</div>
+                  <div class="cv-info">
+                    <div class="cv-name">My Voice</div>
+                    <div class="cv-meta">Created 2 days ago · 45s sample</div>
+                  </div>
+                </div>
+                <div class="cv-waveform" id="cvw1"></div>
+                <div class="cv-actions">
+                  <button class="cv-btn" onclick="previewClone(event,'cv1')">
+                    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="6" cy="6" r="5"/><path d="M4.5 4l4 2-4 2V4z" fill="currentColor" stroke="none"/></svg>
+                    Preview
+                  </button>
+                  <button class="cv-btn" onclick="useInStudio(event)">
+                    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 6h8M7 3l3 3-3 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Use in TTS
+                  </button>
+                  <button class="cv-btn danger" onclick="deleteClone(event)">
+                    <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M2 3h8M4 3V2h4v1M5 5.5v3M7 5.5v3M3 3l.5 7h5L9 3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    Delete
+                  </button>
+                </div>
+              </div>
+
+              <!-- ADD NEW -->
+              <div class="add-voice-card" onclick="showCreateForm()">
+                <div class="add-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+                <div class="add-title">Clone a new voice</div>
+                <div class="add-sub">Upload or record a sample<br>to create a new AI voice</div>
+                <div style="padding:0.35rem 1rem;background:var(--blue-bg);border:1px solid var(--blue-border);border-radius:100px;font-size:0.72rem;font-weight:600;color:var(--blue);margin-top:0.25rem">Upgrade required</div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- CREATE NEW VOICE FORM -->
+        <div class="card create-form" id="create-form">
+          <div class="card-head">
+            <span class="card-title">Create New Voice Clone</span>
+            <button onclick="hideCreateForm()" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:1.2rem;line-height:1">×</button>
+          </div>
+          <div class="card-body">
+
+            <!-- QUALITY HINTS -->
+            <div class="quality-hints">
+              <div class="qhint">
+                <div class="qhint-icon">🎙️</div>
+                <div class="qhint-title">Clear audio</div>
+                <div class="qhint-sub">No background noise or music</div>
+              </div>
+              <div class="qhint">
+                <div class="qhint-icon">⏱️</div>
+                <div class="qhint-title">30–120 sec</div>
+                <div class="qhint-sub">Longer = better quality clone</div>
+              </div>
+              <div class="qhint">
+                <div class="qhint-icon">🗣️</div>
+                <div class="qhint-title">One speaker</div>
+                <div class="qhint-sub">Single voice only, no interruptions</div>
+              </div>
+            </div>
+
+            <!-- VOICE NAME -->
+            <div class="field">
+              <label>Voice Name</label>
+              <input type="text" id="voice-name" placeholder="e.g. My Business Voice, Dave English…">
+            </div>
+
+            <!-- METHOD TABS -->
+            <div class="method-tabs">
+              <button class="mtab active" onclick="switchMethod('upload', this)">📁 Upload File</button>
+              <button class="mtab" onclick="switchMethod('record', this)">🎙️ Record Live</button>
+            </div>
+
+            <!-- UPLOAD METHOD -->
+            <div class="method-panel active" id="method-upload">
+              <div class="upload-zone" id="clone-upload-zone" onclick="document.getElementById('clone-file-input').click()" ondragover="handleDrag(event,'clone-upload-zone')" ondragleave="handleDragLeave('clone-upload-zone')" ondrop="handleDrop(event)">
+                <div class="uz-icon"><svg viewBox="0 0 24 24" fill="none"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><polyline points="17 8 12 3 7 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><line x1="12" y1="3" x2="12" y2="15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+                <div class="uz-title">Upload voice sample</div>
+                <div class="uz-sub">MP3, WAV, M4A · Max 25MB<br>Recommended: 30 seconds minimum</div>
+                <button class="btn-choose">Choose Audio File</button>
+              </div>
+              <input type="file" id="clone-file-input" accept=".mp3,.wav,.m4a,audio/*" onchange="handleCloneFile(event)">
+              <div class="file-preview-strip" id="clone-file-preview">
+                <div class="fpicon"><svg viewBox="0 0 16 16" fill="none"><path d="M8 1a3 3 0 0 1 3 3v4a3 3 0 0 1-6 0V4a3 3 0 0 1 3-3z" stroke="currentColor" stroke-width="1.3"/></svg></div>
+                <div class="fpinfo">
+                  <div class="fpname" id="clone-file-name">sample.mp3</div>
+                  <div class="fpmeta" id="clone-file-meta">2.1 MB · 45 seconds</div>
+                </div>
+                <button class="fpremove" onclick="removeCloneFile()"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1 1l12 12M13 1L1 13" stroke-linecap="round"/></svg></button>
+              </div>
+            </div>
+
+            <!-- RECORD METHOD -->
+            <div class="method-panel" id="method-record">
+              <div class="record-area">
+                <div class="record-btn" id="record-btn" onclick="toggleRecord()">
+                  <div class="record-icon" id="record-icon"></div>
+                </div>
+                <div class="record-timer" id="record-timer">0:00</div>
+                <div class="record-hint" id="record-hint">Click to start recording your voice</div>
+              </div>
+            </div>
+
+            <!-- DESCRIPTION -->
+            <div class="field" style="margin-top:1.25rem">
+              <label>Description <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+              <textarea id="voice-desc" placeholder="Describe this voice — e.g. 'Deep male voice, calm and professional, for narrations'"></textarea>
+            </div>
+
+            <!-- GENERATE -->
+            <button class="btn-generate" id="clone-btn" onclick="createClone()">
+              <svg width="18" height="18" viewBox="0 0 18 18" fill="none"><path d="M1 9C1 4.6 4.6 1 9 1s8 3.6 8 8-3.6 8-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M6 9c0-1.7 1.3-3 3-3s3 1.3 3 3-1.3 3-3 3" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/></svg>
+              Create Voice Clone
+            </button>
+
+            <div class="gen-progress" id="clone-progress">
+              <div class="gen-bar"><div class="gen-fill" id="clone-fill"></div></div>
+              <div class="gen-status" id="clone-status">Analyzing sample…</div>
+            </div>
+
+            <div class="clone-success" id="clone-success">
+              <div class="success-icon"><svg viewBox="0 0 22 22" fill="none"><path d="M2 11l6 6L20 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="success-title">Voice cloned successfully!</div>
+              <div class="success-sub">Your new AI voice is ready to use in the TTS Studio.</div>
+              <a href="studio.html" class="btn-use-voice">Use Voice in TTS Studio →</a>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT -->
+      <div style="display:flex;flex-direction:column;gap:1.5rem">
+
+        <!-- PLAN LIMIT -->
+        <div class="plan-limit">
+          <div class="pl-top">
+            <span class="pl-title">🧬 Voice Clones</span>
+          </div>
+          <div class="pl-count">1 / 1</div>
+          <div class="pl-bar"><div class="pl-fill"></div></div>
+          <div class="pl-sub">You've reached the Free plan limit of 1 voice clone.</div>
+          <a href="pricing.html" class="btn-upgrade-purple">⚡ Upgrade to Pro — 5 clones</a>
+        </div>
+
+        <!-- TIPS -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">Tips for better clones</span></div>
+          <div class="card-body">
+            <div class="tips-list">
+              <div class="tip-item"><div class="tip-dot"></div><div class="tip-text"><strong>Use a quiet environment</strong> — background noise significantly reduces clone quality.</div></div>
+              <div class="tip-item"><div class="tip-dot"></div><div class="tip-text"><strong>Minimum 30 seconds</strong> — longer samples produce more accurate clones.</div></div>
+              <div class="tip-item"><div class="tip-dot"></div><div class="tip-text"><strong>Speak naturally</strong> — avoid whispering, shouting or exaggerated tones.</div></div>
+              <div class="tip-item"><div class="tip-dot"></div><div class="tip-text"><strong>Vary your sentences</strong> — include different intonations, questions, and statements.</div></div>
+              <div class="tip-item"><div class="tip-dot"></div><div class="tip-text"><strong>Use 44kHz audio</strong> — high-quality source files give the best results.</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WHAT YOU CAN DO -->
+        <div class="card">
+          <div class="card-head"><span class="card-title">What you can do</span></div>
+          <div class="card-body" style="display:flex;flex-direction:column;gap:0.875rem">
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+              <div style="width:32px;height:32px;border-radius:9px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.875rem">🎙️</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">TTS with your voice</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Use your cloned voice in the TTS Studio to speak any text</div></div>
+            </div>
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+              <div style="width:32px;height:32px;border-radius:9px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.875rem">🌍</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">Dub in your voice</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Use voice cloning in dubbing to translate while keeping your voice</div></div>
+            </div>
+            <div style="display:flex;gap:0.75rem;align-items:flex-start">
+              <div style="width:32px;height:32px;border-radius:9px;background:var(--blue-bg);border:1px solid var(--blue-border);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:0.875rem">⚡</div>
+              <div><div style="font-size:0.825rem;font-weight:600;color:var(--text);margin-bottom:0.2rem">API access</div><div style="font-size:0.78rem;color:var(--text-muted);line-height:1.5">Use your cloned voice programmatically via the API</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CREDITS -->
+        <div class="credits-box">
+          <div class="credits-title">TTS Credits Remaining</div>
+          <div class="credits-num">3,500 chars</div>
+          <div class="credits-bar2"><div class="credits-fill2"></div></div>
+          <div class="credits-sub">3,500 / 10,000 characters used</div>
+          <a href="pricing.html" class="btn-upgrade">⚡ Upgrade to Pro</a>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Build waveforms
+  window.addEventListener('DOMContentLoaded', () => {
+    const wf = document.getElementById('cvw1');
+    if (wf) {
+      const heights = [30,70,45,90,55,80,40,100,60,75,50,85,35,65,55];
+      heights.forEach(h => {
+        const b = document.createElement('div');
+        b.className = 'cvbar';
+        b.style.cssText = `flex:1;height:${h}%;border-radius:2px`;
+        wf.appendChild(b);
+      });
+    }
+  });
+
+  function selectClone(card) {
+    document.querySelectorAll('.cloned-voice-card').forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+  }
+
+  function previewClone(e, id) {
+    e.stopPropagation();
+    alert('Preview playing: My Voice clone');
+  }
+
+  function useInStudio(e) {
+    e.stopPropagation();
+    window.location.href = 'studio.html';
+  }
+
+  function deleteClone(e) {
+    e.stopPropagation();
+    if (confirm('Delete this voice clone? This cannot be undone.')) {
+      alert('Voice clone deleted.');
+    }
+  }
+
+  function showCreateForm() {
+    const form = document.getElementById('create-form');
+    form.classList.add('show');
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function hideCreateForm() {
+    document.getElementById('create-form').classList.remove('show');
+  }
+
+  function switchMethod(method, btn) {
+    document.querySelectorAll('.mtab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.method-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('method-' + method).classList.add('active');
+  }
+
+  function handleDrag(e, zoneId) { e.preventDefault(); document.getElementById(zoneId).classList.add('dragover'); }
+  function handleDragLeave(zoneId) { document.getElementById(zoneId).classList.remove('dragover'); }
+  function handleDrop(e) {
+    e.preventDefault();
+    document.getElementById('clone-upload-zone').classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) processCloneFile(file);
+  }
+  function handleCloneFile(e) { const file = e.target.files[0]; if (file) processCloneFile(file); }
+
+  function processCloneFile(file) {
+    const sizeMB = (file.size / 1024 / 1024).toFixed(1);
+    document.getElementById('clone-file-name').textContent = file.name;
+    document.getElementById('clone-file-meta').textContent = sizeMB + ' MB';
+    document.getElementById('clone-upload-zone').style.display = 'none';
+    document.getElementById('clone-file-preview').classList.add('show');
+    window._cloneFile = file;
+  }
+
+  function removeCloneFile() {
+    document.getElementById('clone-file-input').value = '';
+    document.getElementById('clone-upload-zone').style.display = '';
+    document.getElementById('clone-file-preview').classList.remove('show');
+    window._cloneFile = null;
+  }
+
+  // Recording
+  let isRecording = false;
+  let recordInterval = null;
+  let recordSeconds = 0;
+
+  function toggleRecord() {
+    const btn = document.getElementById('record-btn');
+    const hint = document.getElementById('record-hint');
+    const timer = document.getElementById('record-timer');
+    if (!isRecording) {
+      isRecording = true;
+      recordSeconds = 0;
+      btn.classList.add('recording');
+      hint.textContent = 'Recording… Click again to stop';
+      recordInterval = setInterval(() => {
+        recordSeconds++;
+        const m = Math.floor(recordSeconds / 60);
+        const s = recordSeconds % 60;
+        timer.textContent = m + ':' + String(s).padStart(2, '0');
+      }, 1000);
+    } else {
+      isRecording = false;
+      clearInterval(recordInterval);
+      btn.classList.remove('recording');
+      hint.textContent = 'Recording saved (' + timer.textContent + ') — ready to clone';
+      window._recordingReady = true;
+    }
+  }
+
+  async function createClone() {
+    const name = document.getElementById('voice-name').value.trim();
+    if (!name) { alert('Please give your voice clone a name.'); return; }
+    if (!window._cloneFile && !window._recordingReady) { alert('Please upload an audio file or record your voice first.'); return; }
+
+    const btn = document.getElementById('clone-btn');
+    const progress = document.getElementById('clone-progress');
+    const fill = document.getElementById('clone-fill');
+    const status = document.getElementById('clone-status');
+    const success = document.getElementById('clone-success');
+
+    btn.disabled = true;
+    success.classList.remove('show');
+    progress.classList.add('show');
+
+    const steps = [
+      [15, 'Uploading audio sample…'],
+      [30, 'Analyzing voice characteristics…'],
+      [50, 'Extracting vocal patterns…'],
+      [70, 'Training voice model…'],
+      [88, 'Finalizing clone…'],
+      [100, 'Voice clone ready!'],
+    ];
+
+    for (const [pct, msg] of steps) {
+      fill.style.width = pct + '%';
+      status.textContent = msg;
+      await sleep(700);
+    }
+
+    progress.classList.remove('show');
+    btn.disabled = false;
+    success.classList.add('show');
+  }
+
+  function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>
